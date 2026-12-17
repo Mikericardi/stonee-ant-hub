@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v14 (keyless, queen menghadap mob) by Stonee
+-- Raise an Ant Colony - Hub v15 (keyless, meluncur halus tanpa CFrame) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV14] " .. text)
+	print("[AntHubV15] " .. text)
 end
 
 local state = {
@@ -211,7 +211,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV14 = state
+env.StoneeAntHubV15 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -266,7 +266,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV14] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV15] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -359,7 +359,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV14Gui"
+gui.Name = "StoneeAntHubV15Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -1048,7 +1048,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN14 + LOG ===")
+	add("=== Raise an Ant Colony SCAN15 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1115,7 +1115,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN14 ===")
+	add("=== END SCAN15 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1496,7 +1496,7 @@ local function refreshEsp()
 			local dist = (threat.Position - queenPos).Magnitude
 			-- Hanya mob NPC asli (nama angka di Workspace.Units),
 			-- bukan pasukan colony pemain lain
-			if dist < 400 and threat.Model
+			if dist < 250 and threat.Model
 				and string.sub(threat.Name, 1, 4) == "NPC:" then
 				want(threat.Model, Color3.fromRGB(255, 140, 40), threat.Name)
 			end
@@ -1644,28 +1644,17 @@ local function tryAutoFarm()
 			end
 		end
 		if dist < 30 then
-			-- Posisi tempur halus: queen digeser selangkah kecil
-			-- tiap tick menuju titik orbit (bukan teleport, bukan
-			-- MoveTo yang lambat bereaksi), sehingga jarak strike
-			-- selalu terjaga persis dan mob tidak pernah menempel.
-			-- Inilah cara script di video terlihat kebal.
-			local delta = dest - queenPos
-			local step = math.min(delta.Magnitude, 0.85)
-			-- Queen selalu menghadap mob dan AutoRotate dimatikan
-			-- selama tempur, supaya kamera tidak berputar ke
-			-- belakang melawan arah gerak
+			-- Meluncur halus pakai kecepatan fisika menuju titik
+			-- orbit. Tidak ada penulisan CFrame sama sekali, jadi
+			-- arah hadap queen dan kamera tidak pernah tersentak
+			-- berputar ke belakang, dan tidak ada blink.
 			humanoid.AutoRotate = false
-			local newPos = queenPos
-			if step > 0.01 then
-				newPos = queenPos + delta.Unit * step
+			local delta = dest - queenPos
+			local velocity = delta * 4
+			if velocity.Magnitude > 26 then
+				velocity = velocity.Unit * 26
 			end
-			local look = Vector3.new(mob.Position.X, newPos.Y, mob.Position.Z)
-			root.AssemblyLinearVelocity = Vector3.zero
-			if (look - newPos).Magnitude > 0.1 then
-				root.CFrame = CFrame.lookAt(newPos, look)
-			else
-				root.CFrame = CFrame.new(newPos) * (root.CFrame - root.Position)
-			end
+			root.AssemblyLinearVelocity = velocity
 		else
 			humanoid.AutoRotate = true
 			humanoid:MoveTo(dest)
@@ -1949,4 +1938,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v14 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
+addLog("Hub v15 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
