@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v10 (keyless, dodge dash tanpa blink) by Stonee
+-- Raise an Ant Colony - Hub v11 (keyless, farm kiting tanpa blink) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV10] " .. text)
+	print("[AntHubV11] " .. text)
 end
 
 local state = {
@@ -211,7 +211,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV10 = state
+env.StoneeAntHubV11 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -266,7 +266,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV10] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV11] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -359,7 +359,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV10Gui"
+gui.Name = "StoneeAntHubV11Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -375,8 +375,8 @@ state.Gui = gui
 -- HP HUD asli, besar, di atas tengah
 local hpFrame = Instance.new("Frame")
 hpFrame.Name = "HpHud"
-hpFrame.Size = UDim2.new(0, 200, 0, 30)
-hpFrame.Position = UDim2.new(0.5, -100, 0, 56)
+hpFrame.Size = UDim2.new(0, 130, 0, 20)
+hpFrame.Position = UDim2.new(0.5, -65, 0, 56)
 hpFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 hpFrame.BackgroundTransparency = 0.25
 hpFrame.BorderSizePixel = 0
@@ -404,7 +404,7 @@ hpText.Size = UDim2.new(1, 0, 1, 0)
 hpText.BackgroundTransparency = 1
 hpText.TextColor3 = Color3.fromRGB(255, 255, 255)
 hpText.Font = Enum.Font.GothamBold
-hpText.TextSize = 15
+hpText.TextSize = 11
 hpText.Text = "HP ?"
 hpText.Parent = hpFrame
 
@@ -576,6 +576,7 @@ statusPill.Position = UDim2.new(0.5, -150, 0, 92)
 statusPill.BackgroundColor3 = Color3.fromRGB(10, 10, 16)
 statusPill.BackgroundTransparency = 0.2
 statusPill.BorderSizePixel = 0
+statusPill.Visible = false
 statusPill.Parent = gui
 local statusCorner = Instance.new("UICorner")
 statusCorner.CornerRadius = UDim.new(0, 14)
@@ -1046,7 +1047,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN10 + LOG ===")
+	add("=== Raise an Ant Colony SCAN11 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1113,7 +1114,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN10 ===")
+	add("=== END SCAN11 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1403,8 +1404,7 @@ local function tryDodge()
 	-- Dodge selalu dash kecepatan (gerakan halus terlihat),
 	-- tidak pernah teleport/blink
 	local dashDir = (away + side * 0.7).Unit
-	root.AssemblyLinearVelocity = dashDir * 52 + Vector3.new(0, 6, 0)
-	humanoid.Jump = true
+	root.AssemblyLinearVelocity = dashDir * 34 + Vector3.new(0, 2, 0)
 	addLog(("DODGE (dash) dari %s"):format(nearest.Name))
 end
 
@@ -1622,58 +1622,29 @@ local function tryAutoFarm()
 	end
 
 	if state.DodgeOnDamage then
-		-- Hit-and-run sambil jalan: 0.4 detik mendekat + menggigit
-		-- sambil berputar mengelilingi mob, lalu dash mundur pakai
-		-- kecepatan (bukan teleport) dan jalan menjauh 0.5 detik
-		-- supaya gigitan balasan mob meleset.
-		local elapsed = os.clock() - state.FarmCycleStart
-		local cycle = elapsed % 0.9
-		local cycleIndex = math.floor(elapsed / 0.9)
-
-		if cycle < 0.4 then
-			state.FarmAngle += 0.05
-			local dest = mob.Position + Vector3.new(
-				math.cos(state.FarmAngle) * state.StrikeDist,
-				0,
-				math.sin(state.FarmAngle) * state.StrikeDist)
-			dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
-			-- Kiting: kalau mob menempel lebih dekat dari Strike Dist,
-			-- queen mundur sambil tetap menggigit, supaya selalu di
-			-- luar jarak gigitan mob seperti di video
-			if dist < state.StrikeDist - 0.5 then
-				local away = queenPos - mob.Position
-				away = Vector3.new(away.X, 0, away.Z)
-				if away.Magnitude > 0.1 then
-					dest = queenPos + away.Unit * 7
-					dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
-				end
+		-- Kiting terus-menerus tanpa dash mundur berkala (dash
+		-- berkala itulah yang terlihat blink dan membuat DPS
+		-- turun sehingga susah menang lawan mob/boss).
+		-- Queen berputar pelan mengelilingi mob di Strike Dist,
+		-- mundur sambil menggigit kalau mob menempel, dan hanya
+		-- dash halus kalau HP benar-benar turun.
+		state.FarmAngle += 0.02
+		local dest = mob.Position + Vector3.new(
+			math.cos(state.FarmAngle) * state.StrikeDist,
+			0,
+			math.sin(state.FarmAngle) * state.StrikeDist)
+		dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
+		if dist < state.StrikeDist - 0.5 then
+			local away = queenPos - mob.Position
+			away = Vector3.new(away.X, 0, away.Z)
+			if away.Magnitude > 0.1 then
+				dest = queenPos + away.Unit * 7
+				dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
 			end
-			humanoid:MoveTo(dest)
-			if dist <= state.StrikeDist + 2.5 then
-				biteIfReady()
-			end
-		else
-			if state.LastRetreatCycle ~= cycleIndex then
-				state.LastRetreatCycle = cycleIndex
-				local away = queenPos - mob.Position
-				away = Vector3.new(away.X, 0, away.Z)
-				if away.Magnitude < 0.1 then
-					away = Vector3.new(1, 0, 0)
-				end
-				away = away.Unit
-				local sideSign = (cycleIndex % 2 == 0) and 1 or -1
-				local side = Vector3.new(-away.Z, 0, away.X) * sideSign
-				local dashDir = (away + side * 0.7).Unit
-				root.AssemblyLinearVelocity = dashDir * 48 + Vector3.new(0, 5, 0)
-				humanoid.Jump = true
-			end
-			local retreatAngle = state.FarmAngle + 1.2
-			local dest = mob.Position + Vector3.new(
-				math.cos(retreatAngle) * 13,
-				0,
-				math.sin(retreatAngle) * 13)
-			dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
-			humanoid:MoveTo(dest)
+		end
+		humanoid:MoveTo(dest)
+		if dist <= state.StrikeDist + 2.5 then
+			biteIfReady()
 		end
 	else
 		if dist > state.StrikeDist then
@@ -1781,8 +1752,7 @@ local function dashAwayFromNearest(reason)
 	away = away.Unit
 	local side = Vector3.new(-away.Z, 0, away.X) * state.DodgeSide
 	local dashDir = (away + side * 0.7).Unit
-	root.AssemblyLinearVelocity = dashDir * 52 + Vector3.new(0, 6, 0)
-	humanoid.Jump = true
+	root.AssemblyLinearVelocity = dashDir * 34 + Vector3.new(0, 2, 0)
 	addLog(("DODGE ON DAMAGE (dash) dari %s"):format(nearest.Name))
 end
 
@@ -1947,4 +1917,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v10 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
+addLog("Hub v11 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
