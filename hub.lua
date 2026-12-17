@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v12 (keyless, posisi tempur halus) by Stonee
+-- Raise an Ant Colony - Hub v13 (keyless, strike jauh + melayang) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV12] " .. text)
+	print("[AntHubV13] " .. text)
 end
 
 local state = {
@@ -174,7 +174,7 @@ local state = {
 	Flee = false,
 	Sky = false,
 	AutoFarm = false,
-	StrikeDist = 5.0,
+	StrikeDist = 6.0,
 	BiteInterval = 0.12,
 	DodgeOnDamage = true,
 	SkipBoss = true,
@@ -211,7 +211,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV12 = state
+env.StoneeAntHubV13 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -266,7 +266,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV12] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV13] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -359,7 +359,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV12Gui"
+gui.Name = "StoneeAntHubV13Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -1047,7 +1047,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN12 + LOG ===")
+	add("=== Raise an Ant Colony SCAN13 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1114,7 +1114,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN12 ===")
+	add("=== END SCAN13 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1628,18 +1628,18 @@ local function tryAutoFarm()
 		-- Queen berputar pelan mengelilingi mob di Strike Dist,
 		-- mundur sambil menggigit kalau mob menempel, dan hanya
 		-- dash halus kalau HP benar-benar turun.
-		state.FarmAngle += 0.02
+		state.FarmAngle += 0.04
 		local dest = mob.Position + Vector3.new(
 			math.cos(state.FarmAngle) * state.StrikeDist,
 			0,
 			math.sin(state.FarmAngle) * state.StrikeDist)
-		dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
+		dest = Vector3.new(dest.X, mob.Position.Y + 3, dest.Z)
 		if dist < state.StrikeDist - 0.5 then
 			local away = queenPos - mob.Position
 			away = Vector3.new(away.X, 0, away.Z)
 			if away.Magnitude > 0.1 then
 				dest = queenPos + away.Unit * 7
-				dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
+				dest = Vector3.new(dest.X, mob.Position.Y + 3, dest.Z)
 			end
 		end
 		if dist < 30 then
@@ -1658,7 +1658,7 @@ local function tryAutoFarm()
 		else
 			humanoid:MoveTo(dest)
 		end
-		if dist <= state.StrikeDist + 3 then
+		if dist <= state.StrikeDist + 4 then
 			biteIfReady()
 		end
 	else
@@ -1937,4 +1937,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v12 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
+addLog("Hub v13 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
