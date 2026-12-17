@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v27 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v28 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -789,7 +789,7 @@ local function makeValueRow(parent, labelText)
 	row.Name = "ValueRow_" .. labelText
 	row.LayoutOrder = nextOrder(parent)
 	row.Size = UDim2.new(1, -4, 0, 40)
-	row.BackgroundColor3 = Color3.fromRGB(20, 20, 22)
+	row.BackgroundColor3 = OFF_BG
 	row.BorderSizePixel = 0
 	row.Parent = parent
 	local corner = Instance.new("UICorner")
@@ -966,8 +966,13 @@ local function refreshButtons()
 		end
 	end
 	paint(autoBiteButton, "Auto Bite", state.AutoBite)
-	tpNestButton.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
-	safeButton.Text = state.SafePoint and "SAFE ✓ (reset)" or "SET SAFE"
+	-- Tombol aksi (bukan toggle): sembunyikan pill ON/OFF-nya
+	for _, actionButton in ipairs({ tpNestButton, safeButton, copyButton }) do
+		local actionPill = actionButton:FindFirstChild("SwitchPill")
+		if actionPill then actionPill.Visible = false end
+	end
+	tpNestButton.BackgroundColor3 = Color3.fromRGB(30, 61, 87)
+	safeButton.Text = state.SafePoint and "  SAFE ✓ (reset)" or "  SET SAFE"
 	safeButton.BackgroundColor3 = state.SafePoint and GREEN or OFF_BG
 	paint(espQueenButton, "ESP QUEEN", state.EspQueen)
 	paint(espNestButton, "ESP NEST", state.EspNest)
@@ -975,7 +980,7 @@ local function refreshButtons()
 	speedValueLabel.Text = state.SpeedValue and tostring(state.SpeedValue) or "28"
 	paint(flyButton, "FLY", state.Fly)
 	paint(logButton, "LOG", shared.LogV3)
-	copyButton.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+	copyButton.BackgroundColor3 = Color3.fromRGB(30, 61, 87)
 	flyUpButton.Visible = state.Fly
 	flyDownButton.Visible = state.Fly
 	if not state.Fly then
@@ -1087,7 +1092,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN27 + LOG ===")
+	add("=== Raise an Ant Colony SCAN28 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1176,7 +1181,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN27 ===")
+	add("=== END SCAN28 ===")
 	return table.concat(lines, "\n")
 end
 
