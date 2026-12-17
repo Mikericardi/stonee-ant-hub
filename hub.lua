@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v11 (keyless, farm kiting tanpa blink) by Stonee
+-- Raise an Ant Colony - Hub v12 (keyless, posisi tempur halus) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV11] " .. text)
+	print("[AntHubV12] " .. text)
 end
 
 local state = {
@@ -174,7 +174,7 @@ local state = {
 	Flee = false,
 	Sky = false,
 	AutoFarm = false,
-	StrikeDist = 4.5,
+	StrikeDist = 5.0,
 	BiteInterval = 0.12,
 	DodgeOnDamage = true,
 	SkipBoss = true,
@@ -211,7 +211,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV11 = state
+env.StoneeAntHubV12 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -266,7 +266,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV11] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV12] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -359,7 +359,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV11Gui"
+gui.Name = "StoneeAntHubV12Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -1047,7 +1047,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN11 + LOG ===")
+	add("=== Raise an Ant Colony SCAN12 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1114,7 +1114,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN11 ===")
+	add("=== END SCAN12 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1642,8 +1642,23 @@ local function tryAutoFarm()
 				dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
 			end
 		end
-		humanoid:MoveTo(dest)
-		if dist <= state.StrikeDist + 2.5 then
+		if dist < 30 then
+			-- Posisi tempur halus: queen digeser selangkah kecil
+			-- tiap tick menuju titik orbit (bukan teleport, bukan
+			-- MoveTo yang lambat bereaksi), sehingga jarak strike
+			-- selalu terjaga persis dan mob tidak pernah menempel.
+			-- Inilah cara script di video terlihat kebal.
+			local delta = dest - queenPos
+			local step = math.min(delta.Magnitude, 1.3)
+			if step > 0.01 then
+				local rotation = root.CFrame - root.Position
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.CFrame = CFrame.new(queenPos + delta.Unit * step) * rotation
+			end
+		else
+			humanoid:MoveTo(dest)
+		end
+		if dist <= state.StrikeDist + 3 then
 			biteIfReady()
 		end
 	else
@@ -1751,8 +1766,13 @@ local function dashAwayFromNearest(reason)
 	end
 	away = away.Unit
 	local side = Vector3.new(-away.Z, 0, away.X) * state.DodgeSide
+	if state.AutoFarm then
+		-- Saat farm, posisi tempur halus yang menjaga jarak;
+		-- dash tambahan hanya terasa blink
+		return
+	end
 	local dashDir = (away + side * 0.7).Unit
-	root.AssemblyLinearVelocity = dashDir * 34 + Vector3.new(0, 2, 0)
+	root.AssemblyLinearVelocity = dashDir * 28 + Vector3.new(0, 2, 0)
 	addLog(("DODGE ON DAMAGE (dash) dari %s"):format(nearest.Name))
 end
 
@@ -1917,4 +1937,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v11 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
+addLog("Hub v12 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
