@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v18 (keyless, tanpa auto farm, UI abu-hitam rel samping) by Stonee
+-- Raise an Ant Colony - Hub v19 (keyless, UI gaya ASH HUB abu-hitam) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV18] " .. text)
+	print("[AntHubV19] " .. text)
 end
 
 local state = {
@@ -224,7 +224,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV18 = state
+env.StoneeAntHubV19 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -279,7 +279,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV18] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV19] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -372,7 +372,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV18Gui"
+gui.Name = "StoneeAntHubV19Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -482,7 +482,7 @@ title.Position = UDim2.new(0, 12, 0, 24)
 title.BackgroundTransparency = 1
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.Font = Enum.Font.GothamBlack
-title.TextSize = 19
+title.TextSize = 16
 title.TextXAlignment = Enum.TextXAlignment.Left
 title.Text = "STONEE HUB"
 title.Parent = panel
@@ -496,7 +496,7 @@ subtitle.TextColor3 = Color3.fromRGB(150, 150, 155)
 subtitle.Font = Enum.Font.Gotham
 subtitle.TextSize = 11
 subtitle.TextXAlignment = Enum.TextXAlignment.Left
-subtitle.Text = "[DRAGONFLY] Raise an Ant Colony • keyless"
+subtitle.Text = "Raise an Ant Colony - keyless"
 subtitle.Parent = panel
 
 local function headerButton(name, text, xOffset, color)
@@ -548,8 +548,8 @@ local function fitPanel()
 	local camera = workspace.CurrentCamera
 	if not camera then return end
 	local viewport = camera.ViewportSize
-	local width = math.clamp(viewport.X * 0.30, 230, 300)
-	local height = math.clamp(viewport.Y - 72, 280, 470)
+	local width = math.clamp(viewport.X * 0.32, 250, 320)
+	local height = math.clamp(viewport.Y - 80, 270, 430)
 	panel.Size = UDim2.new(0, width, 0, height)
 	local x = math.clamp(panel.Position.X.Offset, 0, math.max(0, viewport.X - width))
 	local y = math.clamp(panel.Position.Y.Offset, 0, math.max(0, viewport.Y - height))
@@ -658,24 +658,24 @@ local activeTab = "DNA Farm"
 for i, tabName in ipairs(tabNames) do
 	local button = Instance.new("TextButton")
 	button.Name = "Tab_" .. tabName
-	button.Size = UDim2.new(0, 62, 0, 52)
-	button.Position = UDim2.new(0, 8, 0, 74 + (i - 1) * 60)
+	button.Size = UDim2.new(0.25, -8, 0, 30)
+	button.Position = UDim2.new((i - 1) * 0.25, 6, 0, 72)
 	button.BackgroundColor3 = Color3.fromRGB(24, 24, 26)
 	button.TextColor3 = Color3.fromRGB(220, 220, 235)
 	button.Font = Enum.Font.GothamBold
 	button.TextSize = 11
-	button.Text = ({ ["DNA Farm"] = "Tempur", ["Nest & Eggs"] = "Telur",
+	button.Text = ({ ["DNA Farm"] = "Tempur", ["Nest & Eggs"] = "Eggs",
 		["War Defense"] = "War", ["Speed"] = "Speed" })[tabName] or tabName
 	button.Parent = panel
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 12)
+	corner.CornerRadius = UDim.new(0, 15)
 	corner.Parent = button
 	tabButtons[tabName] = button
 
 	local frame = Instance.new("ScrollingFrame")
 	frame.Name = "Content_" .. tabName
-	frame.Size = UDim2.new(1, -88, 1, -86)
-	frame.Position = UDim2.new(0, 80, 0, 74)
+	frame.Size = UDim2.new(1, -16, 1, -118)
+	frame.Position = UDim2.new(0, 8, 0, 110)
 	frame.BackgroundTransparency = 1
 	frame.BorderSizePixel = 0
 	frame.ScrollBarThickness = 3
@@ -718,11 +718,11 @@ local function makeButton(parent, name, text)
 	local button = Instance.new("TextButton")
 	button.Name = name
 	button.LayoutOrder = nextOrder(parent)
-	button.Size = UDim2.new(1, -4, 0, 40)
+	button.Size = UDim2.new(1, -4, 0, 38)
 	button.BackgroundColor3 = OFF_BG
 	button.TextColor3 = Color3.fromRGB(255, 255, 255)
 	button.Font = Enum.Font.GothamBold
-	button.TextSize = 13
+	button.TextSize = 12
 	button.Text = "  " .. text
 	button.TextXAlignment = Enum.TextXAlignment.Left
 	button.AutoButtonColor = true
@@ -914,35 +914,35 @@ local function refreshButtons()
 			end
 		end
 	end
-	paint(dodgeDamageButton, "Dodge on Damage", state.DodgeOnDamage)
-	paint(autoBiteButton, "AUTOBITE DEKAT", state.AutoBite)
-	paint(autoFoodButton, "AUTO FOOD", state.AutoFood)
-	paint(espFoodButton, "ESP FOOD", state.EspFood)
-	paint(autoHatchButton, "AUTO-HATCH AT NEST", state.AutoHatch,
+	paint(dodgeDamageButton, "Dodge Damage", state.DodgeOnDamage)
+	paint(autoBiteButton, "Auto Bite", state.AutoBite)
+	paint(autoFoodButton, "Auto Food", state.AutoFood)
+	paint(espFoodButton, "ESP Food", state.EspFood)
+	paint(autoHatchButton, "Auto-Hatch", state.AutoHatch,
 		Color3.fromRGB(210, 210, 215))
 	primaryEggButton.Text = "PRIMARY EGG: " .. string.upper(state.PrimaryEgg) .. " FIRST"
 	primaryEggButton.BackgroundColor3 = PURPLE
-	paint(backupWorkerButton, "Backup: Worker Egg", state.BackupWorker)
-	paint(backupMajorButton, "Backup: Major Egg", state.BackupMajor)
-	paint(backupDroneButton, "Backup: Drone/Third Egg", state.BackupDrone)
+	paint(backupWorkerButton, "Backup Worker", state.BackupWorker)
+	paint(backupMajorButton, "Backup Major", state.BackupMajor)
+	paint(backupDroneButton, "Backup Drone", state.BackupDrone)
 	tpNestButton.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
 	safeButton.Text = state.SafePoint and "SAFE ✓ (reset)" or "SET SAFE"
 	safeButton.BackgroundColor3 = state.SafePoint and GREEN or OFF_BG
-	paint(dodgeButton, "GODMODE (melayang aman)", state.GodMode)
-	paint(fleeButton, "FLEE HP<50%", state.Flee)
+	paint(dodgeButton, "GODMODE", state.GodMode)
+	paint(fleeButton, "Flee HP<50%", state.Flee)
 	paint(espQueenButton, "ESP QUEEN", state.EspQueen)
 	paint(espNestButton, "ESP NEST", state.EspNest)
 	paint(espNpcButton, "ESP NPC", state.EspNpc)
 	paint(noHereButton, "NOHERE", shared.StopHere)
-	paint(armyOrdersButton, "PASUKAN ATTACK/GATHER", state.ArmyOrders)
-	paint(moveNestButton, "PINDAH NEST SAAT DISERANG", state.MoveNestRaid)
+	paint(armyOrdersButton, "Pasukan Attack", state.ArmyOrders)
+	paint(moveNestButton, "Anti Raid Nest", state.MoveNestRaid)
 	speedValueLabel.Text = state.SpeedValue and tostring(state.SpeedValue) or "28"
 	paint(flyButton, "FLY", state.Fly)
-	paint(skyButton, "SKY HOVER", state.Sky)
+	paint(skyButton, "Sky Hover", state.Sky)
 	paint(noclipButton, "NOCLIP", state.Noclip)
 	paint(logButton, "LOG", shared.LogV3)
-	paint(antiAfkButton, "ANTI AFK", state.AntiAfk)
-	paint(autoQuestButton, "AUTO CLAIM QUEST", state.AutoQuest)
+	paint(antiAfkButton, "Anti AFK", state.AntiAfk)
+	paint(autoQuestButton, "Auto Quest", state.AutoQuest)
 	copyButton.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
 	flyUpButton.Visible = state.Fly
 	flyDownButton.Visible = state.Fly
@@ -1097,7 +1097,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN18 + LOG ===")
+	add("=== Raise an Ant Colony SCAN19 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1186,7 +1186,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN18 ===")
+	add("=== END SCAN19 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -2179,4 +2179,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v18 siap. Auto farm dihapus, GODMODE di tab War.")
+addLog("Hub v19 siap. Auto farm dihapus, GODMODE di tab War.")
