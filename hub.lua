@@ -1,0 +1,1950 @@
+-- Raise an Ant Colony - Hub v9 (keyless, farm jalan pelan + ESP mob) by Stonee
+-- Dibuat dari log v2. Kesimpulan dari log:
+--   * Health queen dipegang server. HEAL v2 hanya mengisi health
+--     di layar kamu (makanya health terlihat penuh / tidak terlihat
+--     turun), sementara health server terus turun sampai mati.
+--   * Damage masuk bukan lewat event bernama damage, tapi lewat
+--     simulasi unit server ("Units" buffer). BLOCK tidak berguna.
+--   * Gigitan dihitung dari jarak posisi, bukan sentuhan part.
+--     NOHIT tidak berguna.
+-- Jadi v3 tidak lagi memalsukan health. Isinya:
+--
+--   DODGE   : ide Stonee. Pantau queen musuh, unit di Workspace.Units,
+--             dan NPC ber-Humanoid. Kalau ada yang masuk jarak gigitan
+--             (atau attribute BiteAt-nya menunjukkan gigitan mau
+--             mendarat), queen langsung dash teleport 11 stud
+--             menjauh + menyamping, sebelum gigitan kena. Server
+--             punya rewind 0.3 detik, jadi dodge harus lebih awal
+--             dari momen gigitan, bukan sesudahnya.
+--   HP HUD  : bar health asli besar di atas layar (selalu tampil)
+--   FLEE    : kalau HP turun di bawah 50%, queen otomatis teleport
+--             ke titik aman (atau ke langit kalau titik aman belum
+--             diset) sebelum sempat mati
+--   SAFE    : simpan posisi sekarang sebagai titik aman.
+--             Berdiri di Nest kamu, lalu tekan tombol ini.
+--   SKY     : queen melayang 70 stud di atas posisi awal, bisa
+--             digerakkan dengan joystick. Semut darat tidak bisa
+--             menggigit dari bawah.
+--   NOHERE  : eksperimen. Client kamu mengirim "Here" ke server
+--             ~4x/detik. Mode ini menahan kiriman itu. Kalau server
+--             jadi tidak tahu posisi queen, unit musuh mungkin
+--             berhenti mengejar. Risiko: bisa dianggap disconnect.
+--   AUTOBITE: dari bedah CombatController, gigitan queen dikirim
+--             sebagai fire("Bite", true, target, posisi). Mode ini
+--             menggigit musuh terdekat dalam 9 stud tiap 0.85 detik.
+--             Target unit = id angka nama modelnya, target queen
+--             musuh = object player-nya (sesuai fungsi creatureOf).
+--   DNA FARM: seperti video: queen otomatis mendatangi mob DNA
+--             (NPC), berhenti di Strike Dist, menggigit tiap
+--             Bite Speed detik. Dodge on Damage dash saat HP
+--             turun. Skip Assassin/Boss melewati NPC hitbox besar.
+--   NEST    : AUTO-HATCH di nest dengan prioritas telur primary/
+--             backup, tombol TP TO MY NEST.
+--   ESP     : highlight + label nama/jarak untuk queen musuh
+--             (merah), Nest (emas, nest sendiri hijau), dan
+--             NPC/semut koloni musuh (oranye/ungu), tembus dinding
+--   FLY     : terbang bebas pakai joystick + tombol UP/DOWN
+--   SPEED   : WalkSpeed queen diatur tombol - / +, tap nilai
+--             tengah untuk reset ke normal
+--   NOCLIP  : tembus dinding/tanah
+--   LOG     : rekam remote selain spam "Units"/"Here" + perubahan HP
+--
+-- Perbaikan v4 dari log v3 (DODGE terbukti bekerja: HP hanya naik
+-- regen 216 -> 244 selama dodge dari NPC 2013, tidak ada gigitan
+-- yang kena):
+--   * Colony1..7 di Workspace.Units adalah wadah semut per koloni,
+--     bukan satu musuh. v4 memeriksa semutnya satu-satu dan
+--     melewati kolonimu sendiri (Colony<ColonySlot kamu>).
+--   * Radius dodge NPC besar diskalakan dari attribute HitboxSize
+--     (NPC 2013 hitbox-nya 8.7 stud, radius dodge jadi ~7.3).
+--   * Titik aman otomatis dari Nest milikmu (OwnerName = namamu).
+--   COPY    : salin log + hasil bedah script client (cari "Bite",
+--             "Here", "Units", "SetSkillLevel", "EquipSpecies")
+--             + isi folder Nests/Units, untuk v4 kalau masih mati.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local env = (getgenv and getgenv()) or _G
+
+-- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9" }) do
+	local old = env[key]
+	if old then
+		old.Destroyed = true
+		if old.BlockForwarder then
+			pcall(function() old.BlockForwarder:Disconnect() end)
+		end
+		if old.BlockedConnections then
+			for _, conn in ipairs(old.BlockedConnections) do
+				pcall(function() conn:Enable() end)
+			end
+		end
+		if old.OriginalParts then
+			for part, original in pairs(old.OriginalParts) do
+				if part and part.Parent then
+					pcall(function()
+						part.CanTouch = original.CanTouch
+						part.CanQuery = original.CanQuery
+						part.CanCollide = original.CanCollide
+						part.Size = original.Size
+						part.Massless = original.Massless
+					end)
+				end
+			end
+		end
+		if old.EspObjects then
+			for _, esp in pairs(old.EspObjects) do
+				for _, obj in ipairs(esp) do
+					pcall(function() obj:Destroy() end)
+				end
+			end
+		end
+		if old.ForceField then
+			pcall(function() old.ForceField:Destroy() end)
+		end
+		for _, conn in ipairs(old.Connections or {}) do
+			pcall(function() conn:Disconnect() end)
+		end
+		if old.Gui then
+			pcall(function() old.Gui:Destroy() end)
+		end
+	end
+end
+
+local shared = env.StoneeAntGodShared
+if not shared then
+	shared = { Lines = {}, StartClock = os.clock() }
+	env.StoneeAntGodShared = shared
+end
+-- Matikan logger lama yang spam Units/Here, pakai logger v3
+shared.LogEnabled = false
+shared.LogV3 = false
+shared.StopHere = false
+shared.Lines = {}
+
+local function serialize(value, depth)
+	depth = depth or 0
+	local t = typeof(value)
+	if t == "Instance" then
+		return "<" .. value:GetFullName() .. ">"
+	elseif t == "table" then
+		if depth >= 3 then return "{...}" end
+		local parts, count = {}, 0
+		for k, v in pairs(value) do
+			count += 1
+			if count > 12 then
+				table.insert(parts, "...")
+				break
+			end
+			table.insert(parts, tostring(k) .. "=" .. serialize(v, depth + 1))
+		end
+		return "{" .. table.concat(parts, ", ") .. "}"
+	elseif t == "string" then
+		if #value > 120 then
+			return string.format("%q...", string.sub(value, 1, 120))
+		end
+		return string.format("%q", value)
+	else
+		return tostring(value)
+	end
+end
+
+local function addLog(text)
+	table.insert(shared.Lines,
+		string.format("[%7.2f] %s", os.clock() - shared.StartClock, text))
+	if #shared.Lines > 500 then
+		table.remove(shared.Lines, 1)
+	end
+	print("[AntHubV9] " .. text)
+end
+
+local state = {
+	Destroyed = false,
+	Dodge = false,
+	AutoBite = false,
+	LastAutoBite = 0,
+	LastAutoBiteScan = 0,
+	LastDodge = 0,
+	LastThreatScan = 0,
+	DodgeSide = 1,
+	Flee = false,
+	Sky = false,
+	AutoFarm = false,
+	StrikeDist = 4.0,
+	BiteInterval = 0.12,
+	DodgeOnDamage = true,
+	SkipBoss = true,
+	FarmAngle = 0,
+	FarmCycleStart = 0,
+	LastRetreatCycle = -1,
+	FarmStuckSince = 0,
+	FarmSpeed = 16,
+	LastFarmTick = 0,
+	LastFarmBite = 0,
+	FarmTargetName = nil,
+	AutoHatch = false,
+	PrimaryEgg = "Worker",
+	BackupWorker = true,
+	BackupMajor = true,
+	BackupDrone = true,
+	LastHatch = 0,
+	LastNestTp = 0,
+	EspQueen = false,
+	EspNest = false,
+	EspNpc = false,
+	EspObjects = {},
+	LastEspRefresh = 0,
+	Fly = false,
+	FlyUp = false,
+	FlyDown = false,
+	Noclip = false,
+	NoclipOriginals = {},
+	SpeedValue = nil,
+	SkyTargetY = nil,
+	SafePoint = nil,
+	LastFlee = 0,
+	LastHealth = nil,
+	Connections = {},
+	Gui = nil,
+}
+env.StoneeAntHubV9 = state
+
+local function findRemote(pathParts)
+	local node = ReplicatedStorage
+	for _, part in ipairs(pathParts) do
+		node = node and node:FindFirstChild(part)
+		if not node then return nil end
+	end
+	return node
+end
+
+local networkerEvent = findRemote({ "Modules", "Networker", "Remotes", "Event" })
+local networkerFunction = findRemote({ "Modules", "Networker", "Remotes", "Function" })
+shared.NetworkEvent = networkerEvent
+shared.RemotesV3 = {}
+for _, remote in ipairs({ networkerEvent, networkerFunction }) do
+	if remote then
+		shared.RemotesV3[remote] = true
+	end
+end
+
+-- Hook outgoing: tahan "Here" (NOHERE) + log terfilter
+if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
+	local ok = pcall(function()
+		local oldNamecall
+		oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+			local method = getnamecallmethod()
+			local fromGame = true
+			if checkcaller then
+				fromGame = not checkcaller()
+			end
+			local firstArg = (...)
+
+			if fromGame and method == "FireServer"
+				and self == shared.NetworkEvent and firstArg == "Here"
+				and shared.StopHere then
+				return nil
+			end
+
+			if shared.LogV3 and fromGame and shared.RemotesV3[self]
+				and (method == "FireServer" or method == "InvokeServer")
+				and firstArg ~= "Here" and firstArg ~= "Units" then
+				local rendered = {}
+				for i, arg in ipairs({ ... }) do
+					rendered[i] = serialize(arg)
+				end
+				addLog(("OUT %s:%s(%s)"):format(
+					self.Name, method, table.concat(rendered, ", ")))
+			end
+
+			return oldNamecall(self, ...)
+		end))
+	end)
+	shared.HookV3Installed = ok
+	if not ok then
+		warn("[AntHubV9] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+	end
+end
+
+if networkerEvent then
+	table.insert(state.Connections, networkerEvent.OnClientEvent:Connect(function(...)
+		if not shared.LogV3 then return end
+		local firstArg = (...)
+		if firstArg == "Units" or firstArg == "Here" then return end
+		local rendered = {}
+		for i, arg in ipairs({ ... }) do
+			rendered[i] = serialize(arg)
+		end
+		addLog("IN Event (" .. table.concat(rendered, ", ") .. ")")
+	end))
+end
+
+local function getQueen()
+	local character = player.Character
+	if not character then return nil, nil, nil end
+	return character,
+		character:FindFirstChildOfClass("Humanoid"),
+		character:FindFirstChild("HumanoidRootPart")
+end
+
+-- Pulihkan sisa v1/v2 pada queen
+local function cleanupQueen()
+	local character, humanoid = getQueen()
+	if not character then return end
+	if humanoid and humanoid.MaxHealth >= 999999 then
+		humanoid.MaxHealth = 372
+		humanoid.Health = math.min(humanoid.Health, 372)
+	end
+	if humanoid then
+		humanoid.BreakJointsOnDeath = true
+		pcall(function()
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, true)
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, true)
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, true)
+		end)
+	end
+	for _, obj in ipairs(character:GetDescendants()) do
+		if obj:IsA("ForceField") and string.find(obj.Name, "Stonee") then
+			obj:Destroy()
+		end
+		if obj:IsA("BasePart") then
+			obj.CanTouch = true
+			obj.CanQuery = true
+		end
+	end
+end
+
+local function teleportTo(position, reason)
+	local _, _, root = getQueen()
+	if not root then return end
+	local rotation = root.CFrame - root.Position
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	root.CFrame = CFrame.new(position) * rotation
+	addLog(("TELEPORT %s -> %s"):format(reason, tostring(position)))
+end
+
+local function doFlee()
+	if os.clock() - state.LastFlee < 5 then return end
+	state.LastFlee = os.clock()
+	local _, humanoid, root = getQueen()
+	if not root then return end
+	if state.SafePoint then
+		teleportTo(state.SafePoint, "FLEE ke titik aman")
+	else
+		teleportTo(root.Position + Vector3.new(0, 70, 0), "FLEE ke langit")
+	end
+	if humanoid then
+		addLog(("FLEE pada HP %s/%s"):format(
+			tostring(math.floor(humanoid.Health)), tostring(humanoid.MaxHealth)))
+	end
+end
+
+local function findOwnNestPosition()
+	local nests = workspace:FindFirstChild("Nests")
+	if not nests then return nil end
+	for _, nest in ipairs(nests:GetChildren()) do
+		if nest:GetAttribute("OwnerId") == player.UserId
+			or nest:GetAttribute("OwnerName") == player.Name then
+			local ok, pivot = pcall(function() return nest:GetPivot() end)
+			if ok then return pivot.Position end
+		end
+	end
+	return nil
+end
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "StoneeAntHubV9Gui"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local parented = false
+if gethui then
+	parented = pcall(function() gui.Parent = gethui() end) and gui.Parent ~= nil
+end
+if not parented then
+	gui.Parent = player:WaitForChild("PlayerGui")
+end
+state.Gui = gui
+
+-- HP HUD asli, besar, di atas tengah
+local hpFrame = Instance.new("Frame")
+hpFrame.Name = "HpHud"
+hpFrame.Size = UDim2.new(0, 200, 0, 30)
+hpFrame.Position = UDim2.new(0.5, -100, 0, 56)
+hpFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+hpFrame.BackgroundTransparency = 0.25
+hpFrame.BorderSizePixel = 0
+hpFrame.Parent = gui
+
+local hpCorner = Instance.new("UICorner")
+hpCorner.CornerRadius = UDim.new(0, 9)
+hpCorner.Parent = hpFrame
+
+local hpFill = Instance.new("Frame")
+hpFill.Name = "Fill"
+hpFill.Size = UDim2.new(1, -6, 1, -6)
+hpFill.Position = UDim2.new(0, 3, 0, 3)
+hpFill.BackgroundColor3 = Color3.fromRGB(70, 200, 90)
+hpFill.BorderSizePixel = 0
+hpFill.Parent = hpFrame
+
+local hpFillCorner = Instance.new("UICorner")
+hpFillCorner.CornerRadius = UDim.new(0, 7)
+hpFillCorner.Parent = hpFill
+
+local hpText = Instance.new("TextLabel")
+hpText.Name = "Text"
+hpText.Size = UDim2.new(1, 0, 1, 0)
+hpText.BackgroundTransparency = 1
+hpText.TextColor3 = Color3.fromRGB(255, 255, 255)
+hpText.Font = Enum.Font.GothamBold
+hpText.TextSize = 15
+hpText.Text = "HP ?"
+hpText.Parent = hpFrame
+
+local function refreshHp()
+	local _, humanoid = getQueen()
+	if not humanoid then
+		hpText.Text = "HP ?"
+		return
+	end
+	local ratio = math.clamp(humanoid.Health / math.max(1, humanoid.MaxHealth), 0, 1)
+	hpFill.Size = UDim2.new(ratio, -6 * ratio, 1, -6)
+	hpFill.BackgroundColor3 = ratio > 0.5 and Color3.fromRGB(70, 200, 90)
+		or ratio > 0.25 and Color3.fromRGB(230, 170, 50)
+		or Color3.fromRGB(220, 60, 60)
+	hpText.Text = ("HP %d/%d"):format(
+		math.floor(humanoid.Health), math.floor(humanoid.MaxHealth))
+end
+
+-- Panel hub 4 tab gaya video: gelap ungu, toggle hijau
+local PURPLE = Color3.fromRGB(140, 80, 255)
+local GREEN = Color3.fromRGB(40, 200, 90)
+local OFF_BG = Color3.fromRGB(52, 40, 48)
+
+local panel = Instance.new("Frame")
+panel.Name = "Panel"
+panel.Size = UDim2.new(0, 240, 0, 400)
+panel.Position = UDim2.new(0, 8, 0, 62)
+panel.BackgroundColor3 = Color3.fromRGB(13, 12, 24)
+panel.BackgroundTransparency = 0.05
+panel.BorderSizePixel = 0
+panel.Parent = gui
+
+local panelCorner = Instance.new("UICorner")
+panelCorner.CornerRadius = UDim.new(0, 14)
+panelCorner.Parent = panel
+
+local panelStroke = Instance.new("UIStroke")
+panelStroke.Color = PURPLE
+panelStroke.Thickness = 1.2
+panelStroke.Parent = panel
+
+-- Pegangan geser di paling atas panel: seret dari sini ke mana saja
+local dragHandle = Instance.new("TextLabel")
+dragHandle.Name = "DragHandle"
+dragHandle.Size = UDim2.new(1, 0, 0, 22)
+dragHandle.Position = UDim2.new(0, 0, 0, 0)
+dragHandle.BackgroundColor3 = Color3.fromRGB(30, 26, 52)
+dragHandle.BackgroundTransparency = 0.15
+dragHandle.TextColor3 = Color3.fromRGB(205, 180, 255)
+dragHandle.Font = Enum.Font.GothamBold
+dragHandle.TextSize = 13
+dragHandle.Text = "⠿  geser menu dari sini  ⠿"
+dragHandle.Parent = panel
+local dragCorner = Instance.new("UICorner")
+dragCorner.CornerRadius = UDim.new(0, 14)
+dragCorner.Parent = dragHandle
+
+local title = Instance.new("TextLabel")
+title.Name = "Title"
+title.Size = UDim2.new(1, -140, 0, 30)
+title.Position = UDim2.new(0, 12, 0, 24)
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 19
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Text = "STONEE HUB"
+title.Parent = panel
+
+local subtitle = Instance.new("TextLabel")
+subtitle.Name = "Subtitle"
+subtitle.Size = UDim2.new(1, -140, 0, 16)
+subtitle.Position = UDim2.new(0, 12, 0, 52)
+subtitle.BackgroundTransparency = 1
+subtitle.TextColor3 = Color3.fromRGB(180, 150, 255)
+subtitle.Font = Enum.Font.Gotham
+subtitle.TextSize = 11
+subtitle.TextXAlignment = Enum.TextXAlignment.Left
+subtitle.Text = "[DRAGONFLY] Raise an Ant Colony • keyless"
+subtitle.Parent = panel
+
+local function headerButton(name, text, xOffset, color)
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Size = UDim2.new(0, 30, 0, 30)
+	button.Position = UDim2.new(1, xOffset, 0, 28)
+	button.BackgroundColor3 = color
+	button.TextColor3 = Color3.fromRGB(255, 255, 255)
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 15
+	button.Text = text
+	button.Parent = panel
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = button
+	return button
+end
+
+local headerCopyButton = headerButton("HeaderCopy", "COPY", -128, Color3.fromRGB(45, 40, 70))
+headerCopyButton.Size = UDim2.new(0, 52, 0, 30)
+headerCopyButton.TextSize = 11
+local minimizeButton = headerButton("Minimize", "-", -72, Color3.fromRGB(35, 32, 55))
+local closeButton = headerButton("Close", "X", -38, Color3.fromRGB(190, 45, 55))
+
+-- Tombol melayang untuk membuka menu lagi
+local floatButton = Instance.new("TextButton")
+floatButton.Name = "FloatOpen"
+floatButton.Size = UDim2.new(0, 54, 0, 54)
+floatButton.Position = UDim2.new(0, 12, 0.5, -27)
+floatButton.BackgroundColor3 = Color3.fromRGB(13, 12, 24)
+floatButton.TextColor3 = PURPLE
+floatButton.Font = Enum.Font.GothamBlack
+floatButton.TextSize = 14
+floatButton.Text = "ANT"
+floatButton.Visible = false
+floatButton.Parent = gui
+local floatCorner = Instance.new("UICorner")
+floatCorner.CornerRadius = UDim.new(0, 27)
+floatCorner.Parent = floatButton
+local floatStroke = Instance.new("UIStroke")
+floatStroke.Color = PURPLE
+floatStroke.Thickness = 1.5
+floatStroke.Parent = floatButton
+
+-- Panel menyesuaikan layar HP: tidak keluar atas/bawah layar,
+-- header selalu di bawah topbar Roblox supaya bisa digeser
+local function fitPanel()
+	local camera = workspace.CurrentCamera
+	if not camera then return end
+	local viewport = camera.ViewportSize
+	local width = math.clamp(viewport.X * 0.34, 205, 260)
+	local height = math.clamp(viewport.Y - 72, 280, 470)
+	panel.Size = UDim2.new(0, width, 0, height)
+	local x = math.clamp(panel.Position.X.Offset, 0, math.max(0, viewport.X - width))
+	local y = math.clamp(panel.Position.Y.Offset, 0, math.max(0, viewport.Y - height))
+	panel.Position = UDim2.new(0, x, 0, y)
+end
+fitPanel()
+if workspace.CurrentCamera then
+	table.insert(state.Connections,
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitPanel))
+end
+
+local function setPanelVisible(visible)
+	panel.Visible = visible
+	floatButton.Visible = not visible
+end
+minimizeButton.MouseButton1Click:Connect(function() setPanelVisible(false) end)
+closeButton.MouseButton1Click:Connect(function() setPanelVisible(false) end)
+floatButton.MouseButton1Click:Connect(function() setPanelVisible(true) end)
+
+local resizeGrip = Instance.new("TextLabel")
+resizeGrip.Name = "ResizeGrip"
+resizeGrip.Size = UDim2.new(0, 34, 0, 34)
+resizeGrip.Position = UDim2.new(1, -34, 1, -34)
+resizeGrip.BackgroundTransparency = 1
+resizeGrip.TextColor3 = Color3.fromRGB(205, 180, 255)
+resizeGrip.Font = Enum.Font.GothamBold
+resizeGrip.TextSize = 18
+resizeGrip.Text = "◢"
+resizeGrip.ZIndex = 5
+resizeGrip.Parent = panel
+
+-- Pill status di tengah atas, di bawah bar HP
+local statusPill = Instance.new("Frame")
+statusPill.Name = "StatusPill"
+statusPill.Size = UDim2.new(0, 300, 0, 26)
+statusPill.Position = UDim2.new(0.5, -150, 0, 92)
+statusPill.BackgroundColor3 = Color3.fromRGB(10, 10, 16)
+statusPill.BackgroundTransparency = 0.2
+statusPill.BorderSizePixel = 0
+statusPill.Parent = gui
+local statusCorner = Instance.new("UICorner")
+statusCorner.CornerRadius = UDim.new(0, 14)
+statusCorner.Parent = statusPill
+
+local statusDot = Instance.new("Frame")
+statusDot.Name = "Dot"
+statusDot.Size = UDim2.new(0, 10, 0, 10)
+statusDot.Position = UDim2.new(0, 10, 0.5, -5)
+statusDot.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
+statusDot.BorderSizePixel = 0
+statusDot.Parent = statusPill
+local dotCorner = Instance.new("UICorner")
+dotCorner.CornerRadius = UDim.new(0, 5)
+dotCorner.Parent = statusDot
+
+local statusText = Instance.new("TextLabel")
+statusText.Name = "Text"
+statusText.Size = UDim2.new(1, -30, 1, 0)
+statusText.Position = UDim2.new(0, 26, 0, 0)
+statusText.BackgroundTransparency = 1
+statusText.TextColor3 = Color3.fromRGB(255, 255, 255)
+statusText.Font = Enum.Font.GothamBold
+statusText.TextSize = 12
+statusText.TextXAlignment = Enum.TextXAlignment.Left
+statusText.Text = "DNA FARM: OFF"
+statusText.Parent = statusPill
+
+-- Tab bar
+local tabNames = { "DNA Farm", "Nest & Eggs", "War Defense", "Speed" }
+local tabButtons = {}
+local tabFrames = {}
+local activeTab = "DNA Farm"
+
+for i, tabName in ipairs(tabNames) do
+	local button = Instance.new("TextButton")
+	button.Name = "Tab_" .. tabName
+	button.Size = UDim2.new(0.25, -7, 0, 30)
+	button.Position = UDim2.new((i - 1) * 0.25, 6, 0, 74)
+	button.BackgroundColor3 = Color3.fromRGB(35, 32, 55)
+	button.TextColor3 = Color3.fromRGB(220, 220, 235)
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 11
+	button.Text = ({ ["DNA Farm"] = "Farm", ["Nest & Eggs"] = "Eggs",
+		["War Defense"] = "War", ["Speed"] = "Speed" })[tabName] or tabName
+	button.Parent = panel
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 15)
+	corner.Parent = button
+	tabButtons[tabName] = button
+
+	local frame = Instance.new("ScrollingFrame")
+	frame.Name = "Content_" .. tabName
+	frame.Size = UDim2.new(1, -16, 1, -120)
+	frame.Position = UDim2.new(0, 8, 0, 112)
+	frame.BackgroundTransparency = 1
+	frame.BorderSizePixel = 0
+	frame.ScrollBarThickness = 3
+	frame.ScrollBarImageColor3 = PURPLE
+	frame.CanvasSize = UDim2.new(0, 0, 0, 0)
+	frame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	frame.Visible = tabName == activeTab
+	frame.Parent = panel
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 7)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = frame
+
+	tabFrames[tabName] = frame
+end
+
+local function selectTab(tabName)
+	activeTab = tabName
+	for name, button in pairs(tabButtons) do
+		button.BackgroundColor3 = name == tabName and PURPLE
+			or Color3.fromRGB(35, 32, 55)
+		tabFrames[name].Visible = name == tabName
+	end
+end
+for tabName, button in pairs(tabButtons) do
+	button.MouseButton1Click:Connect(function() selectTab(tabName) end)
+end
+selectTab(activeTab)
+
+local orderCounter = {}
+local function nextOrder(parent)
+	orderCounter[parent] = (orderCounter[parent] or 0) + 1
+	return orderCounter[parent]
+end
+
+local function makeButton(parent, name, text)
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.LayoutOrder = nextOrder(parent)
+	button.Size = UDim2.new(1, -4, 0, 40)
+	button.BackgroundColor3 = OFF_BG
+	button.TextColor3 = Color3.fromRGB(255, 255, 255)
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 13
+	button.Text = text
+	button.AutoButtonColor = true
+	button.Parent = parent
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = button
+	return button
+end
+
+local function makeValueRow(parent, labelText)
+	local row = Instance.new("Frame")
+	row.Name = "ValueRow_" .. labelText
+	row.LayoutOrder = nextOrder(parent)
+	row.Size = UDim2.new(1, -4, 0, 40)
+	row.BackgroundColor3 = Color3.fromRGB(24, 22, 40)
+	row.BorderSizePixel = 0
+	row.Parent = parent
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = row
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(0.52, 0, 1, 0)
+	label.Position = UDim2.new(0, 10, 0, 0)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = Color3.fromRGB(235, 235, 245)
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 12
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Text = labelText
+	label.Parent = row
+
+	local function smallButton(text, xScale)
+		local button = Instance.new("TextButton")
+		button.Size = UDim2.new(0, 30, 0, 30)
+		button.Position = UDim2.new(xScale, 0, 0.5, -15)
+		button.BackgroundColor3 = Color3.fromRGB(45, 40, 70)
+		button.TextColor3 = Color3.fromRGB(255, 255, 255)
+		button.Font = Enum.Font.GothamBold
+		button.TextSize = 15
+		button.Text = text
+		button.Parent = row
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 8)
+		c.Parent = button
+		return button
+	end
+
+	local minus = smallButton("-", 0.56)
+	local plus = smallButton("+", 0.86)
+
+	local value = Instance.new("TextLabel")
+	value.Size = UDim2.new(0.16, 0, 1, 0)
+	value.Position = UDim2.new(0.69, 0, 0, 0)
+	value.BackgroundTransparency = 1
+	value.TextColor3 = Color3.fromRGB(205, 180, 255)
+	value.Font = Enum.Font.GothamBold
+	value.TextSize = 13
+	value.Text = "?"
+	value.Parent = row
+
+	return minus, value, plus
+end
+
+-- Tab DNA Farm
+local farmTab = tabFrames["DNA Farm"]
+local autoFarmButton = makeButton(farmTab, "AutoFarmButton", "DNA AUTO-FARM: OFF [V]")
+local strikeMinus, strikeValue, strikePlus = makeValueRow(farmTab, "Strike Dist (studs)")
+local biteMinus, biteValue, bitePlus = makeValueRow(farmTab, "Bite Speed (s)")
+local farmSpeedMinus, farmSpeedValue, farmSpeedPlus = makeValueRow(farmTab, "Farm Speed")
+local dodgeDamageButton = makeButton(farmTab, "DodgeDamageButton", "Dodge on Damage: ON")
+local skipBossButton = makeButton(farmTab, "SkipBossButton", "Skip Assassin/Boss Bugs: OFF")
+local autoBiteButton = makeButton(farmTab, "AutoBiteButton", "AUTOBITE DEKAT: OFF")
+
+-- Tab Nest & Eggs
+local nestTab = tabFrames["Nest & Eggs"]
+local autoHatchButton = makeButton(nestTab, "AutoHatchButton", "AUTO-HATCH AT NEST: OFF")
+local primaryEggButton = makeButton(nestTab, "PrimaryEggButton", "PRIMARY EGG: WORKER FIRST")
+local backupWorkerButton = makeButton(nestTab, "BackupWorkerButton", "Backup: Worker Egg: ON")
+local backupMajorButton = makeButton(nestTab, "BackupMajorButton", "Backup: Major Egg: ON")
+local backupDroneButton = makeButton(nestTab, "BackupDroneButton", "Backup: Drone/Third Egg: ON")
+local tpNestButton = makeButton(nestTab, "TpNestButton", "TP TO MY NEST NOW")
+local safeButton = makeButton(nestTab, "SafeButton", "SET SAFE")
+
+-- Tab War Defense
+local warTab = tabFrames["War Defense"]
+local dodgeButton = makeButton(warTab, "DodgeButton", "DODGE DEKAT: OFF")
+local fleeButton = makeButton(warTab, "FleeButton", "FLEE HP<50%: OFF")
+local espQueenButton = makeButton(warTab, "EspQueenButton", "ESP QUEEN: OFF")
+local espNestButton = makeButton(warTab, "EspNestButton", "ESP NEST: OFF")
+local espNpcButton = makeButton(warTab, "EspNpcButton", "ESP NPC: OFF")
+local noHereButton = makeButton(warTab, "NoHereButton", "NOHERE: OFF")
+
+-- Tab Speed
+local speedTab = tabFrames["Speed"]
+local speedMinus, speedValueLabel, speedPlus = makeValueRow(speedTab, "Speed")
+local flyButton = makeButton(speedTab, "FlyButton", "FLY: OFF")
+local skyButton = makeButton(speedTab, "SkyButton", "SKY HOVER: OFF")
+local noclipButton = makeButton(speedTab, "NoclipButton", "NOCLIP: OFF")
+local logButton = makeButton(speedTab, "LogButton", "LOG: OFF")
+local copyButton = makeButton(speedTab, "CopyButton", "COPY LOG")
+
+-- Tombol UP/DOWN untuk FLY
+local function makeFlyButton(name, text, yOffset)
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Size = UDim2.new(0, 64, 0, 64)
+	button.Position = UDim2.new(1, -84, 0.5, yOffset)
+	button.BackgroundColor3 = Color3.fromRGB(13, 12, 24)
+	button.BackgroundTransparency = 0.25
+	button.TextColor3 = PURPLE
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 15
+	button.Text = text
+	button.Visible = false
+	button.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 32)
+	corner.Parent = button
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = PURPLE
+	stroke.Thickness = 1.5
+	stroke.Parent = button
+	return button
+end
+
+local flyUpButton = makeFlyButton("FlyUpButton", "UP", -84)
+local flyDownButton = makeFlyButton("FlyDownButton", "DOWN", 20)
+
+local function bindHold(button, field)
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			state[field] = true
+		end
+	end)
+	button.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			state[field] = false
+		end
+	end)
+end
+bindHold(flyUpButton, "FlyUp")
+bindHold(flyDownButton, "FlyDown")
+
+local function refreshButtons()
+	local function paint(button, label, on, onColor)
+		button.Text = label .. (on and ": ON" or ": OFF")
+		button.BackgroundColor3 = on and (onColor or GREEN) or OFF_BG
+	end
+	autoFarmButton.Text = "DNA AUTO-FARM: " .. (state.AutoFarm and "ON" or "OFF") .. " [V]"
+	autoFarmButton.BackgroundColor3 = state.AutoFarm and GREEN or OFF_BG
+	strikeValue.Text = string.format("%.1f", state.StrikeDist)
+	biteValue.Text = string.format("%.2f", state.BiteInterval)
+	farmSpeedValue.Text = tostring(state.FarmSpeed)
+	paint(dodgeDamageButton, "Dodge on Damage", state.DodgeOnDamage)
+	paint(skipBossButton, "Skip Assassin/Boss Bugs", state.SkipBoss)
+	paint(autoBiteButton, "AUTOBITE DEKAT", state.AutoBite)
+	paint(autoHatchButton, "AUTO-HATCH AT NEST", state.AutoHatch,
+		Color3.fromRGB(50, 130, 255))
+	primaryEggButton.Text = "PRIMARY EGG: " .. string.upper(state.PrimaryEgg) .. " FIRST"
+	primaryEggButton.BackgroundColor3 = PURPLE
+	paint(backupWorkerButton, "Backup: Worker Egg", state.BackupWorker)
+	paint(backupMajorButton, "Backup: Major Egg", state.BackupMajor)
+	paint(backupDroneButton, "Backup: Drone/Third Egg", state.BackupDrone)
+	tpNestButton.BackgroundColor3 = Color3.fromRGB(70, 50, 140)
+	safeButton.Text = state.SafePoint and "SAFE ✓ (reset)" or "SET SAFE"
+	safeButton.BackgroundColor3 = state.SafePoint and GREEN or OFF_BG
+	paint(dodgeButton, "DODGE DEKAT", state.Dodge)
+	paint(fleeButton, "FLEE HP<50%", state.Flee)
+	paint(espQueenButton, "ESP QUEEN", state.EspQueen)
+	paint(espNestButton, "ESP NEST", state.EspNest)
+	paint(espNpcButton, "ESP NPC", state.EspNpc)
+	paint(noHereButton, "NOHERE", shared.StopHere)
+	speedValueLabel.Text = state.SpeedValue and tostring(state.SpeedValue) or "28"
+	paint(flyButton, "FLY", state.Fly)
+	paint(skyButton, "SKY HOVER", state.Sky)
+	paint(noclipButton, "NOCLIP", state.Noclip)
+	paint(logButton, "LOG", shared.LogV3)
+	copyButton.BackgroundColor3 = Color3.fromRGB(45, 40, 70)
+	flyUpButton.Visible = state.Fly
+	flyDownButton.Visible = state.Fly
+	if not state.Fly then
+		state.FlyUp = false
+		state.FlyDown = false
+	end
+end
+
+local function toggle(field, label)
+	state[field] = not state[field]
+	addLog(label .. " " .. (state[field] and "ON" or "OFF"))
+	refreshButtons()
+end
+
+autoFarmButton.MouseButton1Click:Connect(function()
+	toggle("AutoFarm", "DNA AUTO-FARM")
+	if not state.AutoFarm then
+		local _, humanoid, root = getQueen()
+		if humanoid and root then
+			humanoid:MoveTo(root.Position)
+		end
+	end
+end)
+strikeMinus.MouseButton1Click:Connect(function()
+	state.StrikeDist = math.max(2, state.StrikeDist - 0.5)
+	refreshButtons()
+end)
+strikePlus.MouseButton1Click:Connect(function()
+	state.StrikeDist = math.min(9, state.StrikeDist + 0.5)
+	refreshButtons()
+end)
+biteMinus.MouseButton1Click:Connect(function()
+	state.BiteInterval = math.max(0.05, state.BiteInterval - 0.02)
+	refreshButtons()
+end)
+bitePlus.MouseButton1Click:Connect(function()
+	state.BiteInterval = math.min(1, state.BiteInterval + 0.02)
+	refreshButtons()
+end)
+farmSpeedMinus.MouseButton1Click:Connect(function()
+	state.FarmSpeed = math.max(10, state.FarmSpeed - 2)
+	refreshButtons()
+end)
+farmSpeedPlus.MouseButton1Click:Connect(function()
+	state.FarmSpeed = math.min(32, state.FarmSpeed + 2)
+	refreshButtons()
+end)
+dodgeDamageButton.MouseButton1Click:Connect(function() toggle("DodgeOnDamage", "Dodge on Damage") end)
+skipBossButton.MouseButton1Click:Connect(function() toggle("SkipBoss", "Skip Assassin/Boss") end)
+autoBiteButton.MouseButton1Click:Connect(function() toggle("AutoBite", "AUTOBITE") end)
+autoHatchButton.MouseButton1Click:Connect(function() toggle("AutoHatch", "AUTO-HATCH") end)
+
+primaryEggButton.MouseButton1Click:Connect(function()
+	local order = { Worker = "Major", Major = "Drone", Drone = "Worker" }
+	state.PrimaryEgg = order[state.PrimaryEgg] or "Worker"
+	addLog("PRIMARY EGG: " .. state.PrimaryEgg)
+	refreshButtons()
+end)
+backupWorkerButton.MouseButton1Click:Connect(function() toggle("BackupWorker", "Backup Worker") end)
+backupMajorButton.MouseButton1Click:Connect(function() toggle("BackupMajor", "Backup Major") end)
+backupDroneButton.MouseButton1Click:Connect(function() toggle("BackupDrone", "Backup Drone") end)
+
+tpNestButton.MouseButton1Click:Connect(function()
+	local nestPos = findOwnNestPosition()
+	if nestPos then
+		teleportTo(nestPos + Vector3.new(0, 3, 0), "TP TO MY NEST")
+	else
+		addLog("Nest kamu belum ketemu. Pasang nest dulu, atau pakai SET SAFE.")
+	end
+end)
+
+safeButton.MouseButton1Click:Connect(function()
+	local _, _, root = getQueen()
+	if root then
+		state.SafePoint = root.Position + Vector3.new(0, 3, 0)
+		addLog("Titik aman diset di " .. tostring(state.SafePoint))
+	end
+	refreshButtons()
+end)
+
+dodgeButton.MouseButton1Click:Connect(function() toggle("Dodge", "DODGE") end)
+fleeButton.MouseButton1Click:Connect(function() toggle("Flee", "FLEE") end)
+espQueenButton.MouseButton1Click:Connect(function() toggle("EspQueen", "ESP QUEEN") end)
+espNestButton.MouseButton1Click:Connect(function() toggle("EspNest", "ESP NEST") end)
+espNpcButton.MouseButton1Click:Connect(function() toggle("EspNpc", "ESP NPC") end)
+
+noHereButton.MouseButton1Click:Connect(function()
+	shared.StopHere = not shared.StopHere
+	addLog("NOHERE " .. (shared.StopHere and "ON" or "OFF"))
+	refreshButtons()
+end)
+
+speedMinus.MouseButton1Click:Connect(function()
+	state.SpeedValue = math.max(12, (state.SpeedValue or 28) - 4)
+	refreshButtons()
+end)
+speedPlus.MouseButton1Click:Connect(function()
+	state.SpeedValue = math.min(64, (state.SpeedValue or 28) + 4)
+	refreshButtons()
+end)
+
+flyButton.MouseButton1Click:Connect(function()
+	state.Fly = not state.Fly
+	if state.Fly then
+		state.Sky = false
+		state.SkyTargetY = nil
+	end
+	addLog("FLY " .. (state.Fly and "ON" or "OFF"))
+	refreshButtons()
+end)
+
+skyButton.MouseButton1Click:Connect(function()
+	state.Sky = not state.Sky
+	local _, _, root = getQueen()
+	if state.Sky and root then
+		state.Fly = false
+		state.SkyTargetY = root.Position.Y + 70
+		teleportTo(root.Position + Vector3.new(0, 70, 0), "SKY naik")
+	else
+		state.SkyTargetY = nil
+	end
+	refreshButtons()
+end)
+
+noclipButton.MouseButton1Click:Connect(function()
+	state.Noclip = not state.Noclip
+	if not state.Noclip then
+		for part, original in pairs(state.NoclipOriginals) do
+			if part and part.Parent then
+				pcall(function() part.CanCollide = original end)
+			end
+		end
+		state.NoclipOriginals = {}
+	end
+	refreshButtons()
+end)
+
+logButton.MouseButton1Click:Connect(function()
+	shared.LogV3 = not shared.LogV3
+	addLog("LOG " .. (shared.LogV3 and "ON" or "OFF"))
+	refreshButtons()
+end)
+
+-- Hotkey V untuk DNA AUTO-FARM (PC)
+table.insert(state.Connections, UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	if input.KeyCode == Enum.KeyCode.V then
+		toggle("AutoFarm", "DNA AUTO-FARM")
+	end
+end))
+
+-- Laporan untuk v4
+local function describeFolder(folderName, limit)
+	local lines = { "-- Workspace." .. folderName .. " --" }
+	local folder = workspace:FindFirstChild(folderName)
+	if not folder then
+		table.insert(lines, "(tidak ada)")
+		return lines
+	end
+	local shown = 0
+	for _, child in ipairs(folder:GetChildren()) do
+		if shown >= limit then break end
+		shown += 1
+		local attrs = {}
+		for name, value in pairs(child:GetAttributes()) do
+			table.insert(attrs, name .. "=" .. tostring(value))
+		end
+		local pos = ""
+		if child:IsA("Model") then
+			local ok, pivot = pcall(function() return child:GetPivot() end)
+			if ok then pos = " pos=" .. tostring(pivot.Position) end
+		elseif child:IsA("BasePart") then
+			pos = " pos=" .. tostring(child.Position)
+		end
+		table.insert(lines, ("%s [%s] children=%d attrs={%s}%s"):format(
+			child.Name, child.ClassName, #child:GetChildren(),
+			table.concat(attrs, ", "), pos))
+	end
+	return lines
+end
+
+local function buildReport()
+	local lines = {}
+	local function add(text)
+		if #lines < 900 then
+			table.insert(lines, text)
+		end
+	end
+
+	add("=== Raise an Ant Colony SCAN9 + LOG ===")
+	add("PlaceId: " .. tostring(game.PlaceId))
+	local _, humanoid = getQueen()
+	if humanoid then
+		add(("Queen HP %s/%s Dodge=%s AutoBite=%s Flee=%s EspQ=%s EspNest=%s EspNpc=%s Fly=%s Speed=%s Sky=%s NoHere=%s SafePoint=%s"):format(
+			tostring(math.floor(humanoid.Health)), tostring(humanoid.MaxHealth),
+			tostring(state.Dodge), tostring(state.AutoBite),
+			tostring(state.Flee), tostring(state.EspQueen),
+			tostring(state.EspNest), tostring(state.EspNpc),
+			tostring(state.Fly), tostring(state.SpeedValue),
+			tostring(state.Sky),
+			tostring(shared.StopHere), tostring(state.SafePoint)))
+	end
+
+	for _, line in ipairs(describeFolder("Nests", 12)) do add(line) end
+	for _, line in ipairs(describeFolder("Units", 30)) do add(line) end
+	for _, line in ipairs(describeFolder("Eggs", 12)) do add(line) end
+
+	if decompile then
+		add("-- Bedah script client: cari Bite/Here/Units/SetSkillLevel/EquipSpecies --")
+		local sources = {}
+		local playerScripts = player:FindFirstChild("PlayerScripts")
+		if playerScripts then
+			for _, obj in ipairs(playerScripts:GetDescendants()) do
+				if obj:IsA("LocalScript") or obj:IsA("ModuleScript") then
+					table.insert(sources, obj)
+				end
+			end
+		end
+		local modulesRoot = ReplicatedStorage:FindFirstChild("Modules")
+		if modulesRoot then
+			for _, obj in ipairs(modulesRoot:GetDescendants()) do
+				if obj:IsA("ModuleScript") then
+					table.insert(sources, obj)
+				end
+			end
+		end
+
+		local keywords = { '"Bite"', '"BuyEgg"', '"Here"', '"Units"', "SetSkillLevel", "EquipSpecies" }
+		local budget, scanned = 8000, 0
+		for _, scriptObj in ipairs(sources) do
+			if budget <= 0 or scanned >= 160 then break end
+			scanned += 1
+			local ok, source = pcall(decompile, scriptObj)
+			if ok and type(source) == "string" and #source > 0 then
+				for _, keyword in ipairs(keywords) do
+					local pos = string.find(source, keyword, 1, true)
+					if pos then
+						local snippet = string.sub(source,
+							math.max(1, pos - 220), pos + 320)
+						snippet = string.gsub(snippet, "%s+", " ")
+						add(("[%s] %s ... %s ..."):format(
+							keyword, scriptObj:GetFullName(), snippet))
+						budget -= #snippet
+					end
+				end
+			end
+		end
+		add("Scripts decompiled: " .. tostring(scanned))
+	else
+		add("-- Decompile tidak tersedia --")
+	end
+
+	add("-- Log terfilter --")
+	for _, line in ipairs(shared.Lines) do
+		add(line)
+	end
+	add("=== END SCAN9 ===")
+	return table.concat(lines, "\n")
+end
+
+copyButton.MouseButton1Click:Connect(function()
+	copyButton.Text = "MENYALIN..."
+	task.spawn(function()
+		local report = buildReport()
+		local copied = false
+		if setclipboard then
+			copied = pcall(function() setclipboard(report) end)
+		end
+		print(report)
+		copyButton.Text = copied and "COPIED" or "PRINTED"
+		task.delay(2, function()
+			if copyButton.Parent then
+				copyButton.Text = "COPY LOG"
+			end
+		end)
+	end)
+end)
+
+headerCopyButton.MouseButton1Click:Connect(function()
+	headerCopyButton.Text = "..."
+	task.spawn(function()
+		local report = buildReport()
+		local copied = false
+		if setclipboard then
+			copied = pcall(function() setclipboard(report) end)
+		end
+		print(report)
+		headerCopyButton.Text = copied and "OK" or "LOG"
+		task.delay(2, function()
+			if headerCopyButton.Parent then
+				headerCopyButton.Text = "COPY"
+			end
+		end)
+	end)
+end)
+
+-- Drag panel bebas dari pegangan atas / judul, resize dari pojok kanan bawah
+local dragMode = nil -- "move" atau "resize"
+local dragStart = nil
+local startPos = nil
+local startSize = nil
+
+local function beginDrag(mode, input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+		dragMode = mode
+		dragStart = input.Position
+		startPos = panel.Position
+		startSize = panel.Size
+	end
+end
+
+dragHandle.InputBegan:Connect(function(input) beginDrag("move", input) end)
+title.InputBegan:Connect(function(input) beginDrag("move", input) end)
+subtitle.InputBegan:Connect(function(input) beginDrag("move", input) end)
+resizeGrip.InputBegan:Connect(function(input) beginDrag("resize", input) end)
+
+table.insert(state.Connections, UserInputService.InputChanged:Connect(function(input)
+	if not dragMode then return end
+	if input.UserInputType ~= Enum.UserInputType.MouseMovement
+		and input.UserInputType ~= Enum.UserInputType.Touch then
+		return
+	end
+	local delta = input.Position - dragStart
+	local camera = workspace.CurrentCamera
+	local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
+
+	if dragMode == "move" then
+		local x = math.clamp(startPos.X.Offset + delta.X, 0,
+			math.max(0, viewport.X - panel.AbsoluteSize.X))
+		local y = math.clamp(startPos.Y.Offset + delta.Y, 0,
+			math.max(0, viewport.Y - panel.AbsoluteSize.Y))
+		panel.Position = UDim2.new(0, x, 0, y)
+	elseif dragMode == "resize" then
+		local width = math.clamp(startSize.X.Offset + delta.X, 200, 340)
+		local height = math.clamp(startSize.Y.Offset + delta.Y, 260, viewport.Y)
+		panel.Size = UDim2.new(0, width, 0, height)
+	end
+end))
+
+table.insert(state.Connections, UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+		dragMode = nil
+	end
+end))
+
+-- DODGE: deteksi ancaman dan dash menjauh sebelum gigitan mendarat
+local function modelPosition(model)
+	if model:IsA("BasePart") then
+		return model.Position, model
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+		or model:FindFirstChild("Collider")
+		or model.PrimaryPart
+	if root then
+		return root.Position, root
+	end
+	local ok, pivot = pcall(function() return model:GetPivot() end)
+	if ok then
+		return pivot.Position, nil
+	end
+	return nil, nil
+end
+
+local function isOwnUnit(obj)
+	local mySlot = player:GetAttribute("ColonySlot")
+	local attrs = obj:GetAttributes()
+	if attrs.Owner == player.Name or attrs.OwnerId == player.UserId
+		or attrs.UserId == player.UserId then
+		return true
+	end
+	if mySlot ~= nil and (attrs.ColonySlot == mySlot or attrs.Slot == mySlot
+		or attrs.Colony == mySlot) then
+		return true
+	end
+	return false
+end
+
+local function threatRadius(model, fallback)
+	local hitbox = model:GetAttribute("HitboxSize")
+	if typeof(hitbox) == "Vector3" then
+		return math.max(fallback, math.max(hitbox.X, hitbox.Z) / 2 + 3)
+	end
+	return fallback
+end
+
+local function collectThreats(queenPos)
+	local threats = {}
+	local character = player.Character
+	local mySlot = player:GetAttribute("ColonySlot")
+
+	-- Queen pemain lain
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player and other.Character then
+			local pos, root = modelPosition(other.Character)
+			if pos then
+				table.insert(threats, {
+					Name = other.Name,
+					Position = pos,
+					Root = root,
+					Model = other.Character,
+					Radius = 4.5,
+					Target = other,
+				})
+			end
+		end
+	end
+
+	-- Workspace.Units: Colony1..7(+Near) wadah semut per koloni,
+	-- model bernama angka adalah NPC / boss
+	local units = workspace:FindFirstChild("Units")
+	if units then
+		for _, unit in ipairs(units:GetChildren()) do
+			local slot = tonumber(string.match(unit.Name, "^Colony(%d+)"))
+			if slot then
+				if slot ~= mySlot then
+					for _, ant in ipairs(unit:GetChildren()) do
+						local pos, root = modelPosition(ant)
+						if pos then
+							table.insert(threats, {
+								Name = ("Colony%d:%s"):format(slot, ant.Name),
+								Position = pos,
+								Root = root,
+								Model = ant,
+								Radius = threatRadius(ant, 4),
+								Target = tonumber(ant.Name) or ant,
+							})
+						end
+					end
+				end
+			elseif not isOwnUnit(unit) then
+				local pos, root = modelPosition(unit)
+				if pos then
+					table.insert(threats, {
+						Name = "NPC:" .. unit.Name,
+						Position = pos,
+						Root = root,
+						Model = unit,
+						Radius = threatRadius(unit, 4.5),
+						Target = tonumber(unit.Name) or unit,
+					})
+				end
+			end
+		end
+	end
+
+	-- Model ber-Humanoid lain di workspace (NPC / boss di luar Units)
+	for _, obj in ipairs(workspace:GetChildren()) do
+		if obj:IsA("Model") and obj ~= character
+			and not Players:GetPlayerFromCharacter(obj) then
+			if obj:FindFirstChildOfClass("Humanoid") and not isOwnUnit(obj) then
+				local pos, root = modelPosition(obj)
+				if pos then
+					table.insert(threats, {
+						Name = "NPC:" .. obj.Name,
+						Position = pos,
+						Root = root,
+						Model = obj,
+						Radius = threatRadius(obj, 4.5),
+						Target = tonumber(obj.Name) or obj,
+					})
+				end
+			end
+		end
+	end
+
+	return threats
+end
+
+local function tryDodge()
+	if os.clock() - state.LastDodge < 0.45 then return end
+	if os.clock() - state.LastThreatScan < 0.05 then return end
+	state.LastThreatScan = os.clock()
+
+	local _, humanoid, root = getQueen()
+	if not humanoid or not root or humanoid.Health <= 0 then return end
+	local queenPos = root.Position
+
+	local nearest, nearestDist, nearestScore = nil, math.huge, math.huge
+	for _, threat in ipairs(collectThreats(queenPos)) do
+		-- Saat farm, mob target memang didekati: jangan dodge darinya,
+		-- dodge teleport inilah yang membuat queen terlihat blink
+		if state.AutoFarm and state.FarmTargetName
+			and threat.Name == "NPC:" .. tostring(state.FarmTargetName) then
+			continue
+		end
+		local delta = queenPos - threat.Position
+		local flatDist = Vector3.new(delta.X, 0, delta.Z).Magnitude
+		local heightDiff = math.abs(delta.Y)
+		local score = flatDist - (threat.Radius or 4.5)
+		if heightDiff < 8 and score < nearestScore then
+			nearest, nearestDist, nearestScore = threat, flatDist, score
+		end
+	end
+	if not nearest then return end
+
+	-- Kapan harus dodge:
+	--  * musuh sudah sangat dekat (< 4.5 stud, di dalam jarak gigit 1.5-2.5
+	--    plus margin rewind server), atau
+	--  * attribute BiteAt menunjukkan gigitan mendarat < 0.45 detik lagi
+	--    dan musuh dalam 9 stud, atau
+	--  * musuh bergerak cepat ke arah queen dari jarak < 9 stud
+	local radius = nearest.Radius or 4.5
+	local shouldDodge = nearestDist < radius
+	local reason = "musuh terlalu dekat"
+
+	if not shouldDodge and nearest.Model then
+		local biteAt = nearest.Model:GetAttribute("BiteAt")
+		if type(biteAt) == "number" then
+			local untilBite = biteAt - os.time()
+			if untilBite > -0.1 and untilBite < 0.45 and nearestDist < radius + 4.5 then
+				shouldDodge = true
+				reason = "BiteAt mau mendarat"
+			end
+		end
+	end
+
+	if not shouldDodge and nearest.Root and nearestDist < radius + 4.5 then
+		local velocity = nearest.Root.AssemblyLinearVelocity
+		local toQueen = (queenPos - nearest.Position)
+		if toQueen.Magnitude > 0 then
+			local approachSpeed = velocity:Dot(toQueen.Unit)
+			if approachSpeed > 8 then
+				shouldDodge = true
+				reason = "musuh menerjang"
+			end
+		end
+	end
+
+	if not shouldDodge then return end
+
+	state.LastDodge = os.clock()
+	state.DodgeSide = -state.DodgeSide
+
+	local away = queenPos - nearest.Position
+	away = Vector3.new(away.X, 0, away.Z)
+	if away.Magnitude < 0.1 then
+		away = -root.CFrame.LookVector
+		away = Vector3.new(away.X, 0, away.Z)
+	end
+	away = away.Unit
+	local side = Vector3.new(-away.Z, 0, away.X) * state.DodgeSide
+	if state.AutoFarm then
+		local dashDir = (away + side * 0.7).Unit
+		root.AssemblyLinearVelocity = dashDir * 48 + Vector3.new(0, 5, 0)
+		humanoid.Jump = true
+		addLog(("DODGE (dash) dari %s"):format(nearest.Name))
+	else
+		local destination = queenPos + away * 8 + side * 7
+		destination = Vector3.new(destination.X, queenPos.Y, destination.Z)
+		teleportTo(destination, ("DODGE dari %s (%.1f stud, %s)")
+			:format(nearest.Name, nearestDist, reason))
+	end
+end
+
+
+-- AUTOBITE: gigit musuh terdekat memakai format CombatController
+local function tryAutoBite()
+	if not networkerEvent then return end
+	if os.clock() - state.LastAutoBite < 0.85 then return end
+	if os.clock() - state.LastAutoBiteScan < 0.15 then return end
+	state.LastAutoBiteScan = os.clock()
+
+	local _, humanoid, root = getQueen()
+	if not humanoid or not root or humanoid.Health <= 0 then return end
+	local queenPos = root.Position
+
+	local nearest, nearestDist = nil, math.huge
+	for _, threat in ipairs(collectThreats(queenPos)) do
+		local delta = queenPos - threat.Position
+		local flatDist = Vector3.new(delta.X, 0, delta.Z).Magnitude
+		if math.abs(delta.Y) < 8 and flatDist < nearestDist then
+			nearest, nearestDist = threat, flatDist
+		end
+	end
+
+	if nearest and nearestDist < 9 and nearest.Target ~= nil then
+		state.LastAutoBite = os.clock()
+		networkerEvent:FireServer("Bite", true, nearest.Target, nearest.Position)
+		if shared.LogV3 then
+			addLog(("AUTOBITE %s target=%s jarak=%.1f"):format(
+				nearest.Name, tostring(nearest.Target), nearestDist))
+		end
+	end
+end
+
+
+-- ESP: highlight + label tembus dinding
+local function clearEspFor(model)
+	local esp = state.EspObjects[model]
+	if esp then
+		for _, obj in ipairs(esp) do
+			pcall(function() obj:Destroy() end)
+		end
+		state.EspObjects[model] = nil
+	end
+end
+
+local function refreshEsp()
+	if os.clock() - state.LastEspRefresh < 0.5 then return end
+	state.LastEspRefresh = os.clock()
+
+	local _, _, root = getQueen()
+	local queenPos = root and root.Position or Vector3.zero
+	local desired = {}
+
+	local function want(model, color, label)
+		if model and model.Parent then
+			desired[model] = { Color = color, Label = label }
+		end
+	end
+
+	if state.EspQueen then
+		for _, other in ipairs(Players:GetPlayers()) do
+			if other ~= player and other.Character then
+				local hum = other.Character:FindFirstChildOfClass("Humanoid")
+				local species = other.Character:GetAttribute("Species") or "?"
+				local hp = hum and math.floor(hum.Health) or 0
+				want(other.Character, Color3.fromRGB(255, 60, 60),
+					("%s [%s] HP %d"):format(other.Name, tostring(species), hp))
+			end
+		end
+	end
+
+	if state.EspNest then
+		local nests = workspace:FindFirstChild("Nests")
+		if nests then
+			for _, nest in ipairs(nests:GetChildren()) do
+				local owner = nest:GetAttribute("OwnerName") or "?"
+				local mine = nest:GetAttribute("OwnerId") == player.UserId or owner == player.Name
+				want(nest,
+					mine and Color3.fromRGB(80, 255, 120) or Color3.fromRGB(255, 190, 60),
+					"Nest: " .. tostring(owner))
+			end
+		end
+	end
+
+	if state.EspNpc then
+		for _, threat in ipairs(collectThreats(queenPos)) do
+			local dist = (threat.Position - queenPos).Magnitude
+			-- Hanya mob NPC asli (nama angka di Workspace.Units),
+			-- bukan pasukan colony pemain lain
+			if dist < 400 and threat.Model
+				and string.sub(threat.Name, 1, 4) == "NPC:" then
+				want(threat.Model, Color3.fromRGB(255, 140, 40), threat.Name)
+			end
+		end
+	end
+
+	-- Hapus yang tidak lagi diinginkan
+	for model in pairs(state.EspObjects) do
+		if not desired[model] then
+			clearEspFor(model)
+		end
+	end
+
+	-- Tambah / perbarui label jarak
+	for model, info in pairs(desired) do
+		local pos = modelPosition(model)
+		local dist = pos and math.floor((pos - queenPos).Magnitude) or 0
+		local text = ("%s (%dm)"):format(info.Label, dist)
+
+		local esp = state.EspObjects[model]
+		if not esp then
+			local highlight = Instance.new("Highlight")
+			highlight.Name = "StoneeEsp"
+			highlight.FillColor = info.Color
+			highlight.OutlineColor = info.Color
+			highlight.FillTransparency = 0.65
+			highlight.OutlineTransparency = 0
+			highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			highlight.Adornee = model
+			highlight.Parent = gui
+
+			local billboard = Instance.new("BillboardGui")
+			billboard.Name = "StoneeEspLabel"
+			billboard.Size = UDim2.new(0, 160, 0, 30)
+			billboard.StudsOffset = Vector3.new(0, 3.5, 0)
+			billboard.AlwaysOnTop = true
+			billboard.Adornee = model
+			billboard.Parent = gui
+
+			local label = Instance.new("TextLabel")
+			label.Name = "Text"
+			label.Size = UDim2.new(1, 0, 1, 0)
+			label.BackgroundTransparency = 1
+			label.TextColor3 = info.Color
+			label.Font = Enum.Font.GothamBold
+			label.TextSize = 13
+			label.TextStrokeTransparency = 0.3
+			label.Text = text
+			label.Parent = billboard
+
+			state.EspObjects[model] = { highlight, billboard }
+		else
+			local billboard = esp[2]
+			local label = billboard and billboard:FindFirstChild("Text")
+			if label then
+				label.Text = text
+			end
+		end
+	end
+end
+
+
+-- DNA AUTO-FARM + AUTO-HATCH + status pill
+local function isBossThreat(threat)
+	if not threat.Model then return false end
+	local hitbox = threat.Model:GetAttribute("HitboxSize")
+	if typeof(hitbox) == "Vector3" then
+		return math.max(hitbox.X, hitbox.Z) > 7
+	end
+	return false
+end
+
+local function nearestNpcMob(queenPos)
+	local nearest, nearestDist = nil, math.huge
+	for _, threat in ipairs(collectThreats(queenPos)) do
+		if string.sub(threat.Name, 1, 4) == "NPC:" then
+			if not (state.SkipBoss and isBossThreat(threat)) then
+				local dist = (threat.Position - queenPos).Magnitude
+				if dist < nearestDist then
+					nearest, nearestDist = threat, dist
+				end
+			end
+		end
+	end
+	return nearest, nearestDist
+end
+
+local function tryAutoFarm()
+	if not networkerEvent then return end
+	if os.clock() - state.LastFarmTick < 0.05 then return end
+	state.LastFarmTick = os.clock()
+
+	local _, humanoid, root = getQueen()
+	if not humanoid or not root or humanoid.Health <= 0 then return end
+	local queenPos = root.Position
+
+	-- Jalan normal dengan kecepatan farm, tanpa teleport/blink
+	humanoid.WalkSpeed = state.FarmSpeed
+
+	local mob, dist = nearestNpcMob(queenPos)
+	if not mob then
+		state.FarmTargetName = nil
+		state.FarmCycleStart = 0
+		humanoid:MoveTo(queenPos)
+		return
+	end
+	state.FarmTargetName = mob.Name
+	if state.FarmCycleStart == 0 then
+		state.FarmCycleStart = os.clock()
+	end
+
+	local function faceMob()
+		local look = Vector3.new(mob.Position.X, queenPos.Y, mob.Position.Z)
+		if (look - queenPos).Magnitude > 0.1 then
+			root.CFrame = CFrame.lookAt(queenPos, look)
+		end
+	end
+
+	local function biteIfReady()
+		if os.clock() - state.LastFarmBite >= state.BiteInterval then
+			state.LastFarmBite = os.clock()
+			networkerEvent:FireServer("Bite", true, mob.Target, mob.Position)
+		end
+	end
+
+	if state.DodgeOnDamage then
+		-- Hit-and-run sambil jalan: 0.4 detik mendekat + menggigit
+		-- sambil berputar mengelilingi mob, lalu dash mundur pakai
+		-- kecepatan (bukan teleport) dan jalan menjauh 0.5 detik
+		-- supaya gigitan balasan mob meleset.
+		local elapsed = os.clock() - state.FarmCycleStart
+		local cycle = elapsed % 0.9
+		local cycleIndex = math.floor(elapsed / 0.9)
+
+		if cycle < 0.4 then
+			state.FarmAngle += 0.05
+			local dest = mob.Position + Vector3.new(
+				math.cos(state.FarmAngle) * state.StrikeDist,
+				0,
+				math.sin(state.FarmAngle) * state.StrikeDist)
+			dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
+			humanoid:MoveTo(dest)
+			if dist <= state.StrikeDist + 2.5 then
+				biteIfReady()
+			end
+		else
+			if state.LastRetreatCycle ~= cycleIndex then
+				state.LastRetreatCycle = cycleIndex
+				local away = queenPos - mob.Position
+				away = Vector3.new(away.X, 0, away.Z)
+				if away.Magnitude < 0.1 then
+					away = Vector3.new(1, 0, 0)
+				end
+				away = away.Unit
+				local sideSign = (cycleIndex % 2 == 0) and 1 or -1
+				local side = Vector3.new(-away.Z, 0, away.X) * sideSign
+				local dashDir = (away + side * 0.7).Unit
+				root.AssemblyLinearVelocity = dashDir * 48 + Vector3.new(0, 5, 0)
+				humanoid.Jump = true
+			end
+			local retreatAngle = state.FarmAngle + 1.2
+			local dest = mob.Position + Vector3.new(
+				math.cos(retreatAngle) * 13,
+				0,
+				math.sin(retreatAngle) * 13)
+			dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
+			humanoid:MoveTo(dest)
+		end
+	else
+		if dist > state.StrikeDist then
+			local dir = queenPos - mob.Position
+			dir = Vector3.new(dir.X, 0, dir.Z)
+			if dir.Magnitude < 0.1 then
+				dir = Vector3.new(1, 0, 0)
+			end
+			local dest = mob.Position + dir.Unit * state.StrikeDist
+			dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
+			humanoid:MoveTo(dest)
+		else
+			humanoid:MoveTo(queenPos)
+			faceMob()
+			biteIfReady()
+		end
+	end
+
+	-- Kalau nyangkut di batu/tanah saat jalan ke mob, lompat
+	if dist > state.StrikeDist + 3
+		and root.AssemblyLinearVelocity.Magnitude < 2 then
+		if state.FarmStuckSince == 0 then
+			state.FarmStuckSince = os.clock()
+		elseif os.clock() - state.FarmStuckSince > 0.6 then
+			humanoid.Jump = true
+			state.FarmStuckSince = os.clock()
+		end
+	else
+		state.FarmStuckSince = 0
+	end
+end
+
+local function tryAutoHatch()
+	if not networkerEvent then return end
+	if os.clock() - state.LastHatch < 1 then return end
+
+	local _, humanoid, root = getQueen()
+	if not humanoid or not root or humanoid.Health <= 0 then return end
+
+	local nestPos = findOwnNestPosition()
+	if nestPos and (root.Position - nestPos).Magnitude > 20 then
+		if os.clock() - state.LastNestTp > 5 then
+			state.LastNestTp = os.clock()
+			teleportTo(nestPos + Vector3.new(0, 3, 0), "AUTO-HATCH ke nest")
+		end
+		return
+	end
+
+	state.LastHatch = os.clock()
+	local order = { state.PrimaryEgg }
+	for _, caste in ipairs({ "Worker", "Major", "Drone" }) do
+		if caste ~= state.PrimaryEgg then
+			table.insert(order, caste)
+		end
+	end
+	local backupEnabled = {
+		Worker = state.BackupWorker,
+		Major = state.BackupMajor,
+		Drone = state.BackupDrone,
+	}
+	for _, caste in ipairs(order) do
+		if caste == state.PrimaryEgg or backupEnabled[caste] then
+			-- Format asli dari ColonyStateController:
+			-- invoke("BuyEgg", false, caste), drone = "Third"
+			local casteId = caste == "Drone" and "Third" or caste
+			if networkerFunction then
+				task.spawn(function()
+					local ok, success, message = pcall(function()
+						return networkerFunction:InvokeServer("BuyEgg", false, casteId)
+					end)
+					if shared.LogV3 then
+						addLog(("AUTO-HATCH BuyEgg %s -> ok=%s success=%s %s"):format(
+							casteId, tostring(ok), tostring(success), tostring(message)))
+					end
+				end)
+			end
+			-- Satu telur per detik, urutan prioritas dari primary
+			break
+		end
+	end
+end
+
+local function dashAwayFromNearest(reason)
+	if os.clock() - state.LastDodge < 0.45 then return end
+	local _, humanoid, root = getQueen()
+	if not humanoid or not root or humanoid.Health <= 0 then return end
+	local queenPos = root.Position
+
+	local nearest, nearestDist = nil, math.huge
+	for _, threat in ipairs(collectThreats(queenPos)) do
+		local dist = (threat.Position - queenPos).Magnitude
+		if dist < nearestDist then
+			nearest, nearestDist = threat, dist
+		end
+	end
+	if not nearest then return end
+
+	state.LastDodge = os.clock()
+	state.DodgeSide = -state.DodgeSide
+	local away = queenPos - nearest.Position
+	away = Vector3.new(away.X, 0, away.Z)
+	if away.Magnitude < 0.1 then
+		away = Vector3.new(1, 0, 0)
+	end
+	away = away.Unit
+	local side = Vector3.new(-away.Z, 0, away.X) * state.DodgeSide
+	if state.AutoFarm then
+		local dashDir = (away + side * 0.7).Unit
+		root.AssemblyLinearVelocity = dashDir * 48 + Vector3.new(0, 5, 0)
+		humanoid.Jump = true
+		addLog(("DODGE ON DAMAGE (dash) dari %s"):format(nearest.Name))
+	else
+		local dest = queenPos + away * 8 + side * 7
+		dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
+		teleportTo(dest, ("DODGE ON DAMAGE dari %s (%s)"):format(nearest.Name, reason))
+	end
+end
+
+local lastStatusUpdate = 0
+local function updateStatusPill()
+	if os.clock() - lastStatusUpdate < 0.25 then return end
+	lastStatusUpdate = os.clock()
+
+	local _, humanoid, root = getQueen()
+	local hp = humanoid and math.floor(humanoid.Health) or 0
+	local maxHp = humanoid and math.floor(humanoid.MaxHealth) or 0
+	local speed = state.SpeedValue or 28
+
+	if state.AutoFarm then
+		statusDot.BackgroundColor3 = Color3.fromRGB(60, 230, 110)
+		statusText.Text = ("DNA FARM: ON • %s • HP %d/%d"):format(
+			state.FarmTargetName or "mencari mob", hp, maxHp)
+	elseif state.AutoHatch then
+		statusDot.BackgroundColor3 = Color3.fromRGB(80, 160, 255)
+		statusText.Text = ("LAYING %s EGG • HP %d/%d"):format(
+			string.upper(state.PrimaryEgg), hp, maxHp)
+	else
+		statusDot.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
+		local mobs = 0
+		if root then
+			local mob = nearestNpcMob(root.Position)
+			mobs = mob and 1 or 0
+		end
+		statusText.Text = ("DNA FARM: OFF [V] FREE ROAM - SPEED: %d | MOBS: %d")
+			:format(speed, mobs)
+	end
+end
+
+-- Pantau HP asli + FLEE + SKY
+local function bindHealth()
+	local _, humanoid = getQueen()
+	if not humanoid then return end
+	state.LastHealth = humanoid.Health
+	table.insert(state.Connections, humanoid.HealthChanged:Connect(function(newHealth)
+		refreshHp()
+		if shared.LogV3 and state.LastHealth then
+			local delta = newHealth - state.LastHealth
+			if math.abs(delta) >= 0.5 then
+				addLog(("HP %d -> %d (%+.1f)"):format(
+					math.floor(state.LastHealth), math.floor(newHealth), delta))
+			end
+		end
+		if state.DodgeOnDamage and state.LastHealth
+			and newHealth < state.LastHealth - 0.5 and newHealth > 0 then
+			dashAwayFromNearest("HP turun")
+		end
+		state.LastHealth = newHealth
+		if state.Flee and newHealth > 0
+			and newHealth < humanoid.MaxHealth * 0.5 then
+			doFlee()
+		end
+	end))
+	table.insert(state.Connections, humanoid.Died:Connect(function()
+		addLog("QUEEN DIED")
+		refreshHp()
+	end))
+end
+
+table.insert(state.Connections, RunService.Heartbeat:Connect(function()
+	if state.Destroyed then return end
+	refreshHp()
+
+	if state.Sky and state.SkyTargetY then
+		local _, humanoid, root = getQueen()
+		if humanoid and root then
+			local move = humanoid.MoveDirection
+			local dy = state.SkyTargetY - root.Position.Y
+			root.AssemblyLinearVelocity = Vector3.new(
+				move.X * 18,
+				math.clamp(dy * 2, -12, 24),
+				move.Z * 18)
+		end
+	end
+
+	if state.Dodge then
+		tryDodge()
+	end
+
+	if state.AutoBite then
+		tryAutoBite()
+	end
+
+	if state.AutoFarm then
+		tryAutoFarm()
+	end
+
+	if state.AutoHatch then
+		tryAutoHatch()
+	end
+
+	updateStatusPill()
+
+	if state.EspQueen or state.EspNest or state.EspNpc then
+		refreshEsp()
+	elseif next(state.EspObjects) ~= nil then
+		for model in pairs(state.EspObjects) do
+			clearEspFor(model)
+		end
+	end
+
+	if state.Fly then
+		local _, humanoid, root = getQueen()
+		if humanoid and root then
+			local move = humanoid.MoveDirection
+			local vertical = (state.FlyUp and 26 or 0) - (state.FlyDown and 26 or 0)
+			root.AssemblyLinearVelocity = Vector3.new(
+				move.X * 34, vertical, move.Z * 34)
+		end
+	end
+
+	if state.SpeedValue then
+		local _, humanoid = getQueen()
+		if humanoid and humanoid.WalkSpeed ~= state.SpeedValue then
+			humanoid.WalkSpeed = state.SpeedValue
+		end
+	end
+
+	if state.Flee then
+		local _, humanoid = getQueen()
+		if humanoid and humanoid.Health > 0
+			and humanoid.Health < humanoid.MaxHealth * 0.5 then
+			doFlee()
+		end
+	end
+end))
+
+table.insert(state.Connections, RunService.Stepped:Connect(function()
+	if state.Destroyed or not state.Noclip then return end
+	local character = player.Character
+	if not character then return end
+	for _, obj in ipairs(character:GetDescendants()) do
+		if obj:IsA("BasePart") then
+			if state.NoclipOriginals[obj] == nil then
+				state.NoclipOriginals[obj] = obj.CanCollide
+			end
+			obj.CanCollide = false
+		end
+	end
+end))
+
+table.insert(state.Connections, player.CharacterAdded:Connect(function()
+	task.wait(0.3)
+	if state.Destroyed then return end
+	cleanupQueen()
+	bindHealth()
+	refreshHp()
+end))
+
+-- Titik aman otomatis dari Nest milik sendiri, kalau sudah dipasang
+local ownNestPos = findOwnNestPosition()
+if ownNestPos then
+	state.SafePoint = ownNestPos + Vector3.new(0, 3, 0)
+	addLog("Titik aman otomatis dari Nest kamu: " .. tostring(state.SafePoint))
+end
+
+cleanupQueen()
+bindHealth()
+refreshHp()
+refreshButtons()
+addLog("Hub v9 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
