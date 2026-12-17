@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v25 (keyless, fitur dirampingkan) by Stonee
+-- Raise an Ant Colony - Hub v26 (keyless, fitur dirampingkan) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV25] " .. text)
+	print("[AntHubV26] " .. text)
 end
 
 local state = {
@@ -224,7 +224,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV25 = state
+env.StoneeAntHubV26 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -279,7 +279,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV25] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV26] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -372,7 +372,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV25Gui"
+gui.Name = "StoneeAntHubV26Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -983,30 +983,6 @@ flyButton.MouseButton1Click:Connect(function()
 	refreshButtons()
 end)
 
-	state.Sky = not state.Sky
-	local _, _, root = getQueen()
-	if state.Sky and root then
-		state.Fly = false
-		state.SkyTargetY = root.Position.Y + 70
-		teleportTo(root.Position + Vector3.new(0, 70, 0), "SKY naik")
-	else
-		state.SkyTargetY = nil
-	end
-	refreshButtons()
-end)
-
-	state.Noclip = not state.Noclip
-	if not state.Noclip then
-		for part, original in pairs(state.NoclipOriginals) do
-			if part and part.Parent then
-				pcall(function() part.CanCollide = original end)
-			end
-		end
-		state.NoclipOriginals = {}
-	end
-	refreshButtons()
-end)
-
 logButton.MouseButton1Click:Connect(function()
 	shared.LogV3 = not shared.LogV3
 	addLog("LOG " .. (shared.LogV3 and "ON" or "OFF"))
@@ -1051,7 +1027,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN25 + LOG ===")
+	add("=== Raise an Ant Colony SCAN26 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1140,7 +1116,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN25 ===")
+	add("=== END SCAN26 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -2162,4 +2138,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v25 siap. Auto farm dihapus, GODMODE di tab War.")
+addLog("Hub v26 siap. Auto farm dihapus, GODMODE di tab War.")
