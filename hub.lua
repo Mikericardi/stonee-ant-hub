@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v16 (keyless, +Auto Food/ESP Food/pasukan/Anti AFK/quest) by Stonee
+-- Raise an Ant Colony - Hub v17 (keyless, farm jalan normal, GODMODE, UI hitam-emas) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,12 +159,13 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV16] " .. text)
+	print("[AntHubV17] " .. text)
 end
 
 local state = {
 	Destroyed = false,
 	Dodge = false,
+	GodMode = false,
 	AutoBite = false,
 	LastAutoBite = 0,
 	LastAutoBiteScan = 0,
@@ -223,7 +224,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV16 = state
+env.StoneeAntHubV17 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -278,7 +279,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV16] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV17] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -371,7 +372,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV16Gui"
+gui.Name = "StoneeAntHubV17Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -436,15 +437,15 @@ local function refreshHp()
 end
 
 -- Panel hub 4 tab gaya video: gelap ungu, toggle hijau
-local PURPLE = Color3.fromRGB(140, 80, 255)
+local PURPLE = Color3.fromRGB(212, 175, 55) -- emas
 local GREEN = Color3.fromRGB(40, 200, 90)
-local OFF_BG = Color3.fromRGB(52, 40, 48)
+local OFF_BG = Color3.fromRGB(28, 26, 22)
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.Size = UDim2.new(0, 240, 0, 400)
 panel.Position = UDim2.new(0, 8, 0, 62)
-panel.BackgroundColor3 = Color3.fromRGB(13, 12, 24)
+panel.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
 panel.BackgroundTransparency = 0.05
 panel.BorderSizePixel = 0
 panel.Parent = gui
@@ -463,9 +464,9 @@ local dragHandle = Instance.new("TextLabel")
 dragHandle.Name = "DragHandle"
 dragHandle.Size = UDim2.new(1, 0, 0, 22)
 dragHandle.Position = UDim2.new(0, 0, 0, 0)
-dragHandle.BackgroundColor3 = Color3.fromRGB(30, 26, 52)
+dragHandle.BackgroundColor3 = Color3.fromRGB(24, 21, 14)
 dragHandle.BackgroundTransparency = 0.15
-dragHandle.TextColor3 = Color3.fromRGB(205, 180, 255)
+dragHandle.TextColor3 = Color3.fromRGB(232, 201, 116)
 dragHandle.Font = Enum.Font.GothamBold
 dragHandle.TextSize = 13
 dragHandle.Text = "⠿  geser menu dari sini  ⠿"
@@ -491,7 +492,7 @@ subtitle.Name = "Subtitle"
 subtitle.Size = UDim2.new(1, -140, 0, 16)
 subtitle.Position = UDim2.new(0, 12, 0, 52)
 subtitle.BackgroundTransparency = 1
-subtitle.TextColor3 = Color3.fromRGB(180, 150, 255)
+subtitle.TextColor3 = Color3.fromRGB(190, 170, 120)
 subtitle.Font = Enum.Font.Gotham
 subtitle.TextSize = 11
 subtitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -526,7 +527,7 @@ local floatButton = Instance.new("TextButton")
 floatButton.Name = "FloatOpen"
 floatButton.Size = UDim2.new(0, 54, 0, 54)
 floatButton.Position = UDim2.new(0, 12, 0.5, -27)
-floatButton.BackgroundColor3 = Color3.fromRGB(13, 12, 24)
+floatButton.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
 floatButton.TextColor3 = PURPLE
 floatButton.Font = Enum.Font.GothamBlack
 floatButton.TextSize = 14
@@ -566,14 +567,45 @@ local function setPanelVisible(visible)
 end
 minimizeButton.MouseButton1Click:Connect(function() setPanelVisible(false) end)
 closeButton.MouseButton1Click:Connect(function() setPanelVisible(false) end)
-floatButton.MouseButton1Click:Connect(function() setPanelVisible(true) end)
+do
+	local dragging, moved, dragStartPos, startOffset = false, false, nil, nil
+	floatButton.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			dragging, moved = true, false
+			dragStartPos = input.Position
+			startOffset = floatButton.Position
+		end
+	end)
+	table.insert(state.Connections, UserInputService.InputChanged:Connect(function(input)
+		if not dragging then return end
+		if input.UserInputType ~= Enum.UserInputType.MouseMovement
+			and input.UserInputType ~= Enum.UserInputType.Touch then return end
+		local delta = input.Position - dragStartPos
+		if delta.Magnitude > 6 then moved = true end
+		if moved then
+			local camera = workspace.CurrentCamera
+			local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
+			local x = math.clamp(startOffset.X.Offset + delta.X, 0, viewport.X - 54)
+			local y = math.clamp(startOffset.Y.Offset + delta.Y, 0, viewport.Y - 54)
+			floatButton.Position = UDim2.new(0, x, 0, y)
+		end
+	end))
+	table.insert(state.Connections, UserInputService.InputEnded:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch) then
+			dragging = false
+			if not moved then setPanelVisible(true) end
+		end
+	end))
+end
 
 local resizeGrip = Instance.new("TextLabel")
 resizeGrip.Name = "ResizeGrip"
 resizeGrip.Size = UDim2.new(0, 34, 0, 34)
 resizeGrip.Position = UDim2.new(1, -34, 1, -34)
 resizeGrip.BackgroundTransparency = 1
-resizeGrip.TextColor3 = Color3.fromRGB(205, 180, 255)
+resizeGrip.TextColor3 = Color3.fromRGB(232, 201, 116)
 resizeGrip.Font = Enum.Font.GothamBold
 resizeGrip.TextSize = 18
 resizeGrip.Text = "◢"
@@ -628,7 +660,7 @@ for i, tabName in ipairs(tabNames) do
 	button.Name = "Tab_" .. tabName
 	button.Size = UDim2.new(0.25, -7, 0, 30)
 	button.Position = UDim2.new((i - 1) * 0.25, 6, 0, 74)
-	button.BackgroundColor3 = Color3.fromRGB(35, 32, 55)
+	button.BackgroundColor3 = Color3.fromRGB(24, 22, 18)
 	button.TextColor3 = Color3.fromRGB(220, 220, 235)
 	button.Font = Enum.Font.GothamBold
 	button.TextSize = 11
@@ -665,7 +697,9 @@ local function selectTab(tabName)
 	activeTab = tabName
 	for name, button in pairs(tabButtons) do
 		button.BackgroundColor3 = name == tabName and PURPLE
-			or Color3.fromRGB(35, 32, 55)
+			or Color3.fromRGB(24, 22, 18)
+		button.TextColor3 = name == tabName
+			and Color3.fromRGB(20, 16, 4) or Color3.fromRGB(235, 225, 200)
 		tabFrames[name].Visible = name == tabName
 	end
 end
@@ -695,6 +729,10 @@ local function makeButton(parent, name, text)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = button
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(120, 98, 40)
+	stroke.Thickness = 1
+	stroke.Parent = button
 	return button
 end
 
@@ -703,7 +741,7 @@ local function makeValueRow(parent, labelText)
 	row.Name = "ValueRow_" .. labelText
 	row.LayoutOrder = nextOrder(parent)
 	row.Size = UDim2.new(1, -4, 0, 40)
-	row.BackgroundColor3 = Color3.fromRGB(24, 22, 40)
+	row.BackgroundColor3 = Color3.fromRGB(20, 19, 16)
 	row.BorderSizePixel = 0
 	row.Parent = parent
 	local corner = Instance.new("UICorner")
@@ -725,7 +763,7 @@ local function makeValueRow(parent, labelText)
 		local button = Instance.new("TextButton")
 		button.Size = UDim2.new(0, 30, 0, 30)
 		button.Position = UDim2.new(xScale, 0, 0.5, -15)
-		button.BackgroundColor3 = Color3.fromRGB(45, 40, 70)
+		button.BackgroundColor3 = Color3.fromRGB(42, 36, 22)
 		button.TextColor3 = Color3.fromRGB(255, 255, 255)
 		button.Font = Enum.Font.GothamBold
 		button.TextSize = 15
@@ -744,7 +782,7 @@ local function makeValueRow(parent, labelText)
 	value.Size = UDim2.new(0.16, 0, 1, 0)
 	value.Position = UDim2.new(0.69, 0, 0, 0)
 	value.BackgroundTransparency = 1
-	value.TextColor3 = Color3.fromRGB(205, 180, 255)
+	value.TextColor3 = Color3.fromRGB(232, 201, 116)
 	value.Font = Enum.Font.GothamBold
 	value.TextSize = 13
 	value.Text = "?"
@@ -777,7 +815,7 @@ local safeButton = makeButton(nestTab, "SafeButton", "SET SAFE")
 
 -- Tab War Defense
 local warTab = tabFrames["War Defense"]
-local dodgeButton = makeButton(warTab, "DodgeButton", "DODGE DEKAT: OFF")
+local dodgeButton = makeButton(warTab, "DodgeButton", "GODMODE (melayang aman): OFF")
 local fleeButton = makeButton(warTab, "FleeButton", "FLEE HP<50%: OFF")
 local espQueenButton = makeButton(warTab, "EspQueenButton", "ESP QUEEN: OFF")
 local espNestButton = makeButton(warTab, "EspNestButton", "ESP NEST: OFF")
@@ -866,7 +904,7 @@ local function refreshButtons()
 	tpNestButton.BackgroundColor3 = Color3.fromRGB(70, 50, 140)
 	safeButton.Text = state.SafePoint and "SAFE ✓ (reset)" or "SET SAFE"
 	safeButton.BackgroundColor3 = state.SafePoint and GREEN or OFF_BG
-	paint(dodgeButton, "DODGE DEKAT", state.Dodge)
+	paint(dodgeButton, "GODMODE (melayang aman)", state.GodMode)
 	paint(fleeButton, "FLEE HP<50%", state.Flee)
 	paint(espQueenButton, "ESP QUEEN", state.EspQueen)
 	paint(espNestButton, "ESP NEST", state.EspNest)
@@ -902,7 +940,7 @@ autoFarmButton.MouseButton1Click:Connect(function()
 		local _, humanoid, root = getQueen()
 		if humanoid and root then
 			humanoid.AutoRotate = true
-			humanoid:MoveTo(root.Position)
+			humanoid:Move(Vector3.zero, false)
 		end
 	end
 end)
@@ -969,7 +1007,7 @@ safeButton.MouseButton1Click:Connect(function()
 	refreshButtons()
 end)
 
-dodgeButton.MouseButton1Click:Connect(function() toggle("Dodge", "DODGE") end)
+dodgeButton.MouseButton1Click:Connect(function() toggle("GodMode", "GODMODE") end)
 fleeButton.MouseButton1Click:Connect(function() toggle("Flee", "FLEE") end)
 espQueenButton.MouseButton1Click:Connect(function() toggle("EspQueen", "ESP QUEEN") end)
 espNestButton.MouseButton1Click:Connect(function() toggle("EspNest", "ESP NEST") end)
@@ -1078,7 +1116,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN16 + LOG ===")
+	add("=== Raise an Ant Colony SCAN17 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1098,6 +1136,25 @@ local function buildReport()
 	for _, line in ipairs(describeFolder("Food", 12)) do add(line) end
 	for _, line in ipairs(describeFolder("Foods", 12)) do add(line) end
 	for _, line in ipairs(describeFolder("Crumbs", 12)) do add(line) end
+	do
+		local units = workspace:FindFirstChild("Units")
+		if units then
+			for _, unit in ipairs(units:GetChildren()) do
+				if tonumber(unit.Name) then
+					add("-- Isi NPC " .. unit.Name .. " --")
+					for _, child in ipairs(unit:GetChildren()) do
+						local attrs = {}
+						for n, v in pairs(child:GetAttributes()) do
+							table.insert(attrs, n .. "=" .. tostring(v))
+						end
+						add(("  %s [%s] attrs={%s}"):format(child.Name,
+							child.ClassName, table.concat(attrs, ", ")))
+					end
+					break
+				end
+			end
+		end
+	end
 
 	if decompile then
 		add("-- Bedah script client: Bite/BuyEgg/SetOrders/Food/Quest/Nest --")
@@ -1148,7 +1205,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN16 ===")
+	add("=== END SCAN17 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1485,6 +1542,33 @@ local function clearEspFor(model)
 	end
 end
 
+
+local function npcSpeciesName(model)
+	if not model then return "NPC" end
+	for _, attr in ipairs({ "Species", "Type", "Kind", "BugType", "DisplayName", "MobName" }) do
+		local value = model:GetAttribute(attr)
+		if type(value) == "string" and value ~= "" then
+			return value
+		end
+	end
+	for _, child in ipairs(model:GetChildren()) do
+		local value = child:GetAttribute("Species")
+		if type(value) == "string" and value ~= "" then
+			return value
+		end
+	end
+	-- Belum ada nama jenis: kelas ukuran dari hitbox
+	local hitbox = model:GetAttribute("HitboxSize")
+	if typeof(hitbox) == "Vector3" then
+		local size = math.max(hitbox.X, hitbox.Z)
+		if size > 7 then return "BOSS" end
+		if size > 5 then return "Bug Besar" end
+		if size > 3 then return "Bug Sedang" end
+		return "Bug Kecil"
+	end
+	return "NPC"
+end
+
 local function refreshEsp()
 	if os.clock() - state.LastEspRefresh < 0.5 then return end
 	state.LastEspRefresh = os.clock()
@@ -1531,7 +1615,7 @@ local function refreshEsp()
 			-- bukan pasukan colony pemain lain
 			if dist < 250 and threat.Model
 				and string.sub(threat.Name, 1, 4) == "NPC:" then
-				want(threat.Model, Color3.fromRGB(255, 140, 40), threat.Name)
+				want(threat.Model, Color3.fromRGB(255, 140, 40), npcSpeciesName(threat.Model) .. " " .. threat.Name)
 			end
 		end
 	end
@@ -1735,6 +1819,30 @@ local function tryMoveNestRaid()
 	end
 end
 
+
+-- GODMODE: damage ditentukan server, jadi HP tidak bisa dikunci.
+-- Yang bisa: queen melayang 12 stud di atas musuh terdekat,
+-- di luar jangkauan gigit mob darat, sambil tetap bisa menggigit.
+local function tryGodMode()
+	local _, humanoid, root = getQueen()
+	if not humanoid or not root or humanoid.Health <= 0 then return end
+	local queenPos = root.Position
+	local nearest, nearestDist = nil, math.huge
+	for _, threat in ipairs(collectThreats(queenPos)) do
+		local dist = (threat.Position - queenPos).Magnitude
+		if dist < nearestDist then
+			nearest, nearestDist = threat, dist
+		end
+	end
+	if nearest and nearestDist < 35 then
+		local targetY = nearest.Position.Y + 12
+		local dy = targetY - queenPos.Y
+		local move = humanoid.MoveDirection
+		root.AssemblyLinearVelocity = Vector3.new(
+			move.X * 16, math.clamp(dy * 3, -10, 30), move.Z * 16)
+	end
+end
+
 -- DNA AUTO-FARM + AUTO-HATCH + status pill
 local function isBossThreat(threat)
 	if not threat.Model then return false end
@@ -1784,13 +1892,6 @@ local function tryAutoFarm()
 		state.FarmCycleStart = os.clock()
 	end
 
-	local function faceMob()
-		local look = Vector3.new(mob.Position.X, queenPos.Y, mob.Position.Z)
-		if (look - queenPos).Magnitude > 0.1 then
-			root.CFrame = CFrame.lookAt(queenPos, look)
-		end
-	end
-
 	local function biteIfReady()
 		if os.clock() - state.LastFarmBite >= state.BiteInterval then
 			state.LastFarmBite = os.clock()
@@ -1798,61 +1899,36 @@ local function tryAutoFarm()
 		end
 	end
 
-	if state.DodgeOnDamage then
-		-- Kiting terus-menerus tanpa dash mundur berkala (dash
-		-- berkala itulah yang terlihat blink dan membuat DPS
-		-- turun sehingga susah menang lawan mob/boss).
-		-- Queen berputar pelan mengelilingi mob di Strike Dist,
-		-- mundur sambil menggigit kalau mob menempel, dan hanya
-		-- dash halus kalau HP benar-benar turun.
-		state.FarmAngle += 0.04
-		local dest = mob.Position + Vector3.new(
-			math.cos(state.FarmAngle) * state.StrikeDist,
-			0,
-			math.sin(state.FarmAngle) * state.StrikeDist)
-		dest = Vector3.new(dest.X, mob.Position.Y + 3, dest.Z)
-		if dist < state.StrikeDist - 0.5 then
-			local away = queenPos - mob.Position
-			away = Vector3.new(away.X, 0, away.Z)
-			if away.Magnitude > 0.1 then
-				dest = queenPos + away.Unit * 7
-				dest = Vector3.new(dest.X, mob.Position.Y + 3, dest.Z)
-			end
-		end
-		if dist < 30 then
-			-- Meluncur halus pakai kecepatan fisika menuju titik
-			-- orbit. Tidak ada penulisan CFrame sama sekali, jadi
-			-- arah hadap queen dan kamera tidak pernah tersentak
-			-- berputar ke belakang, dan tidak ada blink.
-			humanoid.AutoRotate = false
-			local delta = dest - queenPos
-			local velocity = delta * 4
-			if velocity.Magnitude > 26 then
-				velocity = velocity.Unit * 26
-			end
-			root.AssemblyLinearVelocity = velocity
+	-- Gerakan farm = jalan normal persis seperti pemain menekan
+	-- joystick: humanoid:Move(arah). Tidak ada CFrame, tidak ada
+	-- kecepatan fisika, tidak ada melayang, AutoRotate selalu
+	-- menyala. Inilah yang menghilangkan blink dan kamera
+	-- berputar ke belakang.
+	humanoid.AutoRotate = true
+	local toMob = mob.Position - queenPos
+	toMob = Vector3.new(toMob.X, 0, toMob.Z)
+	local flatDist = toMob.Magnitude
+	if flatDist > 0.1 then
+		local dir
+		if flatDist > state.StrikeDist + 1 then
+			-- Dekati mob dengan berjalan
+			dir = toMob.Unit
+		elseif flatDist < state.StrikeDist - 1 then
+			-- Mob menempel: mundur sambil menggigit
+			dir = -toMob.Unit
 		else
-			humanoid.AutoRotate = true
-			humanoid:MoveTo(dest)
+			-- Di jarak strike: jalan memutar pelan mengelilingi mob
+			local tangent = Vector3.new(-toMob.Z, 0, toMob.X).Unit
+			local radial = toMob.Unit * (flatDist - state.StrikeDist) * 0.5
+			dir = tangent + radial
+			if dir.Magnitude > 0.1 then dir = dir.Unit end
 		end
-		if dist <= state.StrikeDist + 4 then
-			biteIfReady()
-		end
+		humanoid:Move(dir, false)
 	else
-		if dist > state.StrikeDist then
-			local dir = queenPos - mob.Position
-			dir = Vector3.new(dir.X, 0, dir.Z)
-			if dir.Magnitude < 0.1 then
-				dir = Vector3.new(1, 0, 0)
-			end
-			local dest = mob.Position + dir.Unit * state.StrikeDist
-			dest = Vector3.new(dest.X, queenPos.Y, dest.Z)
-			humanoid:MoveTo(dest)
-		else
-			humanoid:MoveTo(queenPos)
-			faceMob()
-			biteIfReady()
-		end
+		humanoid:Move(Vector3.zero, false)
+	end
+	if dist <= state.StrikeDist + 4 then
+		biteIfReady()
 	end
 
 	-- Kalau nyangkut di batu/tanah saat jalan ke mob, lompat
@@ -2029,8 +2105,8 @@ table.insert(state.Connections, RunService.Heartbeat:Connect(function()
 		end
 	end
 
-	if state.Dodge then
-		tryDodge()
+	if state.GodMode then
+		tryGodMode()
 	end
 
 	if state.AutoBite then
@@ -2120,4 +2196,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v16 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
+addLog("Hub v17 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
