@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v20 (keyless, UI gaya GScripts HarukaGames) by Stonee
+-- Raise an Ant Colony - Hub v21 (keyless, Auto Food bawah tanah) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV20] " .. text)
+	print("[AntHubV21] " .. text)
 end
 
 local state = {
@@ -224,7 +224,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV20 = state
+env.StoneeAntHubV21 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -279,7 +279,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV20] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV21] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -372,7 +372,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV20Gui"
+gui.Name = "StoneeAntHubV21Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -1110,7 +1110,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN20 + LOG ===")
+	add("=== Raise an Ant Colony SCAN21 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1199,7 +1199,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN20 ===")
+	add("=== END SCAN21 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1708,32 +1708,48 @@ function collectFood()
 			end
 		end
 	end
-	-- Cadangan: objek workspace bernama mengandung food/crumb
-	for _, child in ipairs(workspace:GetChildren()) do
-		local lower = string.lower(child.Name)
-		if string.find(lower, "food", 1, true)
-			or string.find(lower, "crumb", 1, true) then
-			consider(child)
+	-- FoodPickup terkubur di bawah tanah (cara Naturo): pindai semua turunan
+	for _, obj in ipairs(workspace:GetDescendants()) do
+		if string.find(obj.Name, "FoodPickup", 1, true)
+			and (obj:IsA("BasePart") or obj:IsA("Model")) then
+			consider(obj)
 		end
 	end
 	return foods
 end
 
+local function flyToward(root, targetPos, speed)
+	local delta = targetPos - root.Position
+	local dist = delta.Magnitude
+	if dist < 0.5 then
+		root.AssemblyLinearVelocity = Vector3.zero
+		return dist
+	end
+	root.AssemblyLinearVelocity = delta.Unit * math.min(speed, dist * 4)
+	return dist
+end
+
 local function tryAutoFood()
-	if os.clock() - state.LastFoodTick < 0.1 then return end
+	if os.clock() - state.LastFoodTick < 0.05 then return end
 	state.LastFoodTick = os.clock()
-	local _, humanoid, root = getQueen()
+	local character, humanoid, root = getQueen()
 	if not humanoid or not root or humanoid.Health <= 0 then return end
-	humanoid.WalkSpeed = state.FarmSpeed
+	-- noclip supaya bisa menembus tanah seperti Naturo
+	for _, part in ipairs(character:GetDescendants()) do
+		if part:IsA("BasePart") then part.CanCollide = false end
+	end
+	humanoid.AutoRotate = false
 	if state.FoodPhase == "setor" then
 		local nestPos = findOwnNestPosition()
 		if nestPos then
-			if (nestPos - root.Position).Magnitude < 8 then
-				state.FoodPhase = "cari"
-				addLog("AUTO FOOD: sampai nest, makanan disetor")
+			local target = nestPos + Vector3.new(0, -3, 0)
+			if flyToward(root, target, 40) < 6 then
+				if os.clock() - (state.FoodWaitAt or 0) > 2 then
+					state.FoodPhase = "cari"
+					addLog("AUTO FOOD: setor selesai, cari FoodPickup lagi")
+				end
 			else
-				humanoid.AutoRotate = true
-				humanoid:MoveTo(nestPos)
+				state.FoodWaitAt = os.clock()
 			end
 			return
 		end
@@ -1746,13 +1762,20 @@ local function tryAutoFood()
 			nearest, nearestDist = food, dist
 		end
 	end
-	if not nearest then return end
-	if nearestDist < 6 then
-		state.FoodPhase = "setor"
-		addLog("AUTO FOOD: ambil " .. nearest.Name .. ", kembali ke nest")
+	if not nearest then
+		if os.clock() - (state.FoodNoneLogAt or 0) > 10 then
+			state.FoodNoneLogAt = os.clock()
+			addLog("AUTO FOOD: tidak ada FoodPickup ditemukan")
+		end
+		return
+	end
+	if flyToward(root, nearest.Position, 40) < 5 then
+		if os.clock() - (state.FoodWaitAt or 0) > 1.5 then
+			state.FoodPhase = "setor"
+			addLog("AUTO FOOD: ambil FoodPickup, antar ke nest")
+		end
 	else
-		humanoid.AutoRotate = true
-		humanoid:MoveTo(nearest.Position)
+		state.FoodWaitAt = os.clock()
 	end
 end
 
@@ -2192,4 +2215,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v20 siap. Auto farm dihapus, GODMODE di tab War.")
+addLog("Hub v21 siap. Auto farm dihapus, GODMODE di tab War.")
