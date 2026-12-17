@@ -895,15 +895,6 @@ stopAll.Parent = footer
 local stopCorner = Instance.new("UICorner")
 stopCorner.CornerRadius = UDim.new(0, 8)
 stopCorner.Parent = stopAll
-stopAll.MouseButton1Click:Connect(function()
-	state.AutoBite = false
-	state.EspQueen = false
-	state.EspNest = false
-	state.EspNpc = false
-	state.Fly = false
-	addLog("STOP ALL")
-	refreshButtons()
-end)
 
 -- Tombol UP/DOWN untuk FLY
 local function makeFlyButton(name, text, yOffset)
@@ -1000,6 +991,15 @@ local function toggle(field, label)
 end
 
 autoBiteButton.MouseButton1Click:Connect(function() toggle("AutoBite", "AUTOBITE") end)
+stopAll.MouseButton1Click:Connect(function()
+	state.AutoBite = false
+	state.EspQueen = false
+	state.EspNest = false
+	state.EspNpc = false
+	state.Fly = false
+	addLog("STOP ALL")
+	refreshButtons()
+end)
 
 
 tpNestButton.MouseButton1Click:Connect(function()
