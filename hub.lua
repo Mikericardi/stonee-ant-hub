@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v28 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v29 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -385,11 +385,12 @@ if not parented then
 end
 state.Gui = gui
 
--- HP HUD asli, besar, di atas tengah
+-- HP HUD asli, di pojok kanan atas
 local hpFrame = Instance.new("Frame")
 hpFrame.Name = "HpHud"
 hpFrame.Size = UDim2.new(0, 130, 0, 20)
-hpFrame.Position = UDim2.new(0.5, -65, 0, 56)
+hpFrame.AnchorPoint = Vector2.new(1, 0)
+hpFrame.Position = UDim2.new(1, -8, 0, 8)
 hpFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 hpFrame.BackgroundTransparency = 0.25
 hpFrame.BorderSizePixel = 0
@@ -1092,7 +1093,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN28 + LOG ===")
+	add("=== Raise an Ant Colony SCAN29 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1181,7 +1182,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN28 ===")
+	add("=== END SCAN29 ===")
 	return table.concat(lines, "\n")
 end
 
