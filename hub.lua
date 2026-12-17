@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v23 (keyless, fitur dirampingkan) by Stonee
+-- Raise an Ant Colony - Hub v24 (keyless, fitur dirampingkan) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV23] " .. text)
+	print("[AntHubV24] " .. text)
 end
 
 local state = {
@@ -224,7 +224,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV23 = state
+env.StoneeAntHubV24 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -279,7 +279,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV23] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV24] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -372,7 +372,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV23Gui"
+gui.Name = "StoneeAntHubV24Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -835,7 +835,6 @@ local autoBiteButton = makeButton(farmTab, "AutoBiteButton", "AUTOBITE DEKAT: OF
 
 -- Tab Nest & Eggs
 local nestTab = tabFrames["Nest & Eggs"]
-local autoHatchButton = makeButton(nestTab, "AutoHatchButton", "AUTO-HATCH AT NEST: OFF")
 local tpNestButton = makeButton(nestTab, "TpNestButton", "TP TO MY NEST NOW")
 local safeButton = makeButton(nestTab, "SafeButton", "SET SAFE")
 
@@ -844,13 +843,11 @@ local warTab = tabFrames["War Defense"]
 local espQueenButton = makeButton(warTab, "EspQueenButton", "ESP QUEEN: OFF")
 local espNestButton = makeButton(warTab, "EspNestButton", "ESP NEST: OFF")
 local espNpcButton = makeButton(warTab, "EspNpcButton", "ESP NPC: OFF")
-local noHereButton = makeButton(warTab, "NoHereButton", "NOHERE: OFF")
 
 -- Tab Speed
 local speedTab = tabFrames["Speed"]
 local speedMinus, speedValueLabel, speedPlus = makeValueRow(speedTab, "Speed")
 local flyButton = makeButton(speedTab, "FlyButton", "FLY: OFF")
-local noclipButton = makeButton(speedTab, "NoclipButton", "NOCLIP: OFF")
 local logButton = makeButton(speedTab, "LogButton", "LOG: OFF")
 local copyButton = makeButton(speedTab, "CopyButton", "COPY LOG")
 
@@ -918,18 +915,14 @@ local function refreshButtons()
 		end
 	end
 	paint(autoBiteButton, "Auto Bite", state.AutoBite)
-	paint(autoHatchButton, "Auto-Hatch", state.AutoHatch,
-		Color3.fromRGB(210, 210, 215))
 	tpNestButton.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
 	safeButton.Text = state.SafePoint and "SAFE ✓ (reset)" or "SET SAFE"
 	safeButton.BackgroundColor3 = state.SafePoint and GREEN or OFF_BG
 	paint(espQueenButton, "ESP QUEEN", state.EspQueen)
 	paint(espNestButton, "ESP NEST", state.EspNest)
 	paint(espNpcButton, "ESP NPC", state.EspNpc)
-	paint(noHereButton, "NOHERE", shared.StopHere)
 	speedValueLabel.Text = state.SpeedValue and tostring(state.SpeedValue) or "28"
 	paint(flyButton, "FLY", state.Fly)
-	paint(noclipButton, "NOCLIP", state.Noclip)
 	paint(logButton, "LOG", shared.LogV3)
 	copyButton.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
 	flyUpButton.Visible = state.Fly
@@ -947,7 +940,6 @@ local function toggle(field, label)
 end
 
 autoBiteButton.MouseButton1Click:Connect(function() toggle("AutoBite", "AUTOBITE") end)
-autoHatchButton.MouseButton1Click:Connect(function() toggle("AutoHatch", "AUTO-HATCH") end)
 
 
 tpNestButton.MouseButton1Click:Connect(function()
@@ -972,7 +964,6 @@ espQueenButton.MouseButton1Click:Connect(function() toggle("EspQueen", "ESP QUEE
 espNestButton.MouseButton1Click:Connect(function() toggle("EspNest", "ESP NEST") end)
 espNpcButton.MouseButton1Click:Connect(function() toggle("EspNpc", "ESP NPC") end)
 
-noHereButton.MouseButton1Click:Connect(function()
 	shared.StopHere = not shared.StopHere
 	addLog("NOHERE " .. (shared.StopHere and "ON" or "OFF"))
 	refreshButtons()
@@ -1009,7 +1000,6 @@ end)
 	refreshButtons()
 end)
 
-noclipButton.MouseButton1Click:Connect(function()
 	state.Noclip = not state.Noclip
 	if not state.Noclip then
 		for part, original in pairs(state.NoclipOriginals) do
@@ -1066,7 +1056,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN23 + LOG ===")
+	add("=== Raise an Ant Colony SCAN24 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1155,7 +1145,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN23 ===")
+	add("=== END SCAN24 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -2177,4 +2167,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v23 siap. Auto farm dihapus, GODMODE di tab War.")
+addLog("Hub v24 siap. Auto farm dihapus, GODMODE di tab War.")
