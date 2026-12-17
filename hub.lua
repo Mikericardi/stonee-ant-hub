@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v26 (keyless, fitur dirampingkan) by Stonee
+-- Raise an Ant Colony - Hub v27 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV26] " .. text)
+	print("[AntHubV27] " .. text)
 end
 
 local state = {
@@ -224,7 +224,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV26 = state
+env.StoneeAntHubV27 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -279,7 +279,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV26] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV27] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -372,7 +372,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV26Gui"
+gui.Name = "StoneeAntHubV27Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -437,27 +437,27 @@ local function refreshHp()
 end
 
 -- Panel hub 4 tab gaya video: gelap ungu, toggle hijau
-local PURPLE = Color3.fromRGB(0, 229, 240) -- cyan GScripts
+local PURPLE = Color3.fromRGB(147, 217, 248) -- biru langit Naturo
 local GREEN = Color3.fromRGB(210, 210, 215)
-local OFF_BG = Color3.fromRGB(18, 20, 24)
+local OFF_BG = Color3.fromRGB(21, 31, 43)
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.Size = UDim2.new(0, 240, 0, 400)
 panel.Position = UDim2.new(0, 8, 0, 62)
-panel.BackgroundColor3 = Color3.fromRGB(18, 20, 24)
+panel.BackgroundColor3 = Color3.fromRGB(11, 17, 25)
 panel.BackgroundTransparency = 0.05
 panel.BorderSizePixel = 0
 panel.Parent = gui
 
 local panelCorner = Instance.new("UICorner")
-panelCorner.CornerRadius = UDim.new(0, 8)
+panelCorner.CornerRadius = UDim.new(0, 14)
 panelCorner.Parent = panel
 
 local panelStroke = Instance.new("UIStroke")
 panelStroke.Color = PURPLE
 panelStroke.Thickness = 1
-panelStroke.Color = Color3.fromRGB(38, 42, 49)
+panelStroke.Color = Color3.fromRGB(38, 50, 66)
 panelStroke.Parent = panel
 
 -- Pegangan geser di paling atas panel: seret dari sini ke mana saja
@@ -465,13 +465,13 @@ local dragHandle = Instance.new("TextLabel")
 dragHandle.Name = "DragHandle"
 dragHandle.Size = UDim2.new(1, 0, 0, 22)
 dragHandle.Position = UDim2.new(0, 0, 0, 0)
-dragHandle.BackgroundColor3 = Color3.fromRGB(26, 28, 33)
+dragHandle.BackgroundColor3 = Color3.fromRGB(27, 42, 58)
 dragHandle.BackgroundTransparency = 0.15
-dragHandle.TextColor3 = Color3.fromRGB(139, 144, 153)
+dragHandle.TextColor3 = Color3.fromRGB(242, 246, 250)
 dragHandle.Font = Enum.Font.GothamBold
 dragHandle.TextXAlignment = Enum.TextXAlignment.Left
 dragHandle.TextSize = 13
-dragHandle.Text = "S"
+dragHandle.Text = "  Ant Colony  -  Control Panel"
 dragHandle.Parent = panel
 local dragCorner = Instance.new("UICorner")
 dragCorner.CornerRadius = UDim.new(0, 14)
@@ -550,8 +550,8 @@ local function fitPanel()
 	local camera = workspace.CurrentCamera
 	if not camera then return end
 	local viewport = camera.ViewportSize
-	local width = math.clamp(viewport.X * 0.24, 250, 300)
-	local height = math.clamp(viewport.Y * 0.62, 240, 330)
+	local width = math.clamp(viewport.X * 0.42, 340, 520)
+	local height = math.clamp(viewport.Y * 0.72, 280, 430)
 	panel.Size = UDim2.new(0, width, 0, height)
 	local x = math.clamp(panel.Position.X.Offset, 0, math.max(0, viewport.X - width))
 	local y = math.clamp(panel.Position.Y.Offset, 0, math.max(0, viewport.Y - height))
@@ -660,15 +660,15 @@ local activeTab = "DNA Farm"
 for i, tabName in ipairs(tabNames) do
 	local button = Instance.new("TextButton")
 	button.Name = "Tab_" .. tabName
-	button.Size = UDim2.new(0, 46, 0, 44)
-	button.Position = UDim2.new(0, 6, 0, 66 + (i - 1) * 52)
+	button.Size = UDim2.new(0.25, -10, 0, 30)
+	button.Position = UDim2.new((i - 1) * 0.25, 8, 0, 58)
 	button.BackgroundColor3 = Color3.fromRGB(24, 24, 26)
 	button.TextColor3 = Color3.fromRGB(220, 220, 235)
 	button.Font = Enum.Font.GothamBold
 	button.TextSize = 11
-	button.Text = ({ ["DNA Farm"] = "X", ["Nest & Eggs"] = "O",
-		["War Defense"] = "ESP", ["Speed"] = "+" })[tabName] or tabName
-	button.TextSize = 15
+	button.Text = ({ ["DNA Farm"] = "Farming", ["Nest & Eggs"] = "Nest",
+		["War Defense"] = "ESP", ["Speed"] = "Movement" })[tabName] or tabName
+	button.TextSize = 11
 	button.Parent = panel
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 8)
@@ -677,8 +677,8 @@ for i, tabName in ipairs(tabNames) do
 
 	local frame = Instance.new("ScrollingFrame")
 	frame.Name = "Content_" .. tabName
-	frame.Size = UDim2.new(1, -74, 1, -78)
-	frame.Position = UDim2.new(0, 62, 0, 66)
+	frame.Size = UDim2.new(1, -16, 1, -132)
+	frame.Position = UDim2.new(0, 8, 0, 96)
 	frame.BackgroundTransparency = 1
 	frame.BorderSizePixel = 0
 	frame.ScrollBarThickness = 3
@@ -700,9 +700,9 @@ local function selectTab(tabName)
 	activeTab = tabName
 	for name, button in pairs(tabButtons) do
 		button.BackgroundColor3 = name == tabName
-			and Color3.fromRGB(30, 34, 40) or Color3.fromRGB(26, 28, 33)
-		button.TextColor3 = name == tabName and PURPLE
-			or Color3.fromRGB(30, 140, 145)
+			and Color3.fromRGB(30, 61, 87) or Color3.fromRGB(17, 26, 37)
+		button.TextColor3 = name == tabName
+			and Color3.fromRGB(168, 223, 248) or Color3.fromRGB(199, 208, 218)
 		tabFrames[name].Visible = name == tabName
 	end
 end
@@ -721,9 +721,9 @@ local function makeButton(parent, name, text)
 	local button = Instance.new("TextButton")
 	button.Name = name
 	button.LayoutOrder = nextOrder(parent)
-	button.Size = UDim2.new(1, -4, 0, 30)
+	button.Size = UDim2.new(1, -4, 0, 44)
 	button.BackgroundColor3 = OFF_BG
-	button.BackgroundTransparency = 1
+	button.BackgroundTransparency = 0
 	button.TextColor3 = Color3.fromRGB(255, 255, 255)
 	button.Font = Enum.Font.Gotham
 	button.TextSize = 11
@@ -739,23 +739,33 @@ local function makeButton(parent, name, text)
 	keyPill.TextColor3 = Color3.fromRGB(170, 175, 182)
 	keyPill.Font = Enum.Font.Gotham
 	keyPill.TextSize = 10
-	keyPill.Text = "None"
+	keyPill.Visible = false
 	keyPill.Parent = button
 	local keyCorner = Instance.new("UICorner")
 	keyCorner.CornerRadius = UDim.new(0, 5)
 	keyCorner.Parent = keyPill
 	local pill = Instance.new("Frame")
 	pill.Name = "SwitchPill"
-	pill.Size = UDim2.new(0, 36, 0, 20)
-	pill.Position = UDim2.new(1, -44, 0.5, -10)
+	pill.Size = UDim2.new(0, 62, 0, 24)
+	pill.Position = UDim2.new(1, -70, 0.5, -12)
 	pill.BackgroundColor3 = Color3.fromRGB(55, 55, 60)
 	pill.BorderSizePixel = 0
 	pill.Parent = button
+	local pillText = Instance.new("TextLabel")
+	pillText.Name = "PillText"
+	pillText.Size = UDim2.new(1, 0, 1, 0)
+	pillText.BackgroundTransparency = 1
+	pillText.Font = Enum.Font.GothamBold
+	pillText.TextSize = 10
+	pillText.Text = "OFF"
+	pillText.TextColor3 = Color3.fromRGB(147, 161, 177)
+	pillText.Parent = pill
 	local pillCorner = Instance.new("UICorner")
-	pillCorner.CornerRadius = UDim.new(0, 10)
+	pillCorner.CornerRadius = UDim.new(0, 7)
 	pillCorner.Parent = pill
 	local knob = Instance.new("Frame")
 	knob.Name = "Knob"
+	knob.Visible = false
 	knob.Size = UDim2.new(0, 16, 0, 16)
 	knob.Position = UDim2.new(0, 2, 0.5, -8)
 	knob.BackgroundColor3 = Color3.fromRGB(140, 140, 145)
@@ -851,6 +861,50 @@ local flyButton = makeButton(speedTab, "FlyButton", "FLY: OFF")
 local logButton = makeButton(speedTab, "LogButton", "LOG: OFF")
 local copyButton = makeButton(speedTab, "CopyButton", "COPY LOG")
 
+-- Footer gaya Naturo: LIVE STATUS + STOP ALL
+local footer = Instance.new("Frame")
+footer.Name = "Footer"
+footer.Size = UDim2.new(1, -16, 0, 30)
+footer.Position = UDim2.new(0, 8, 1, -38)
+footer.BackgroundColor3 = Color3.fromRGB(17, 26, 37)
+footer.BorderSizePixel = 0
+footer.Parent = panel
+local footerCorner = Instance.new("UICorner")
+footerCorner.CornerRadius = UDim.new(0, 10)
+footerCorner.Parent = footer
+local liveLabel = Instance.new("TextLabel")
+liveLabel.Size = UDim2.new(1, -130, 1, 0)
+liveLabel.Position = UDim2.new(0, 12, 0, 0)
+liveLabel.BackgroundTransparency = 1
+liveLabel.TextXAlignment = Enum.TextXAlignment.Left
+liveLabel.Font = Enum.Font.GothamBold
+liveLabel.TextSize = 9
+liveLabel.TextColor3 = Color3.fromRGB(124, 199, 232)
+liveLabel.Text = "LIVE STATUS   Ready"
+liveLabel.Parent = footer
+local stopAll = Instance.new("TextButton")
+stopAll.Name = "StopAll"
+stopAll.Size = UDim2.new(0, 104, 0, 24)
+stopAll.Position = UDim2.new(1, -112, 0.5, -12)
+stopAll.BackgroundColor3 = Color3.fromRGB(78, 36, 43)
+stopAll.TextColor3 = Color3.fromRGB(240, 201, 204)
+stopAll.Font = Enum.Font.GothamBold
+stopAll.TextSize = 10
+stopAll.Text = "STOP ALL"
+stopAll.Parent = footer
+local stopCorner = Instance.new("UICorner")
+stopCorner.CornerRadius = UDim.new(0, 8)
+stopCorner.Parent = stopAll
+stopAll.MouseButton1Click:Connect(function()
+	state.AutoBite = false
+	state.EspQueen = false
+	state.EspNest = false
+	state.EspNpc = false
+	state.Fly = false
+	addLog("STOP ALL")
+	refreshButtons()
+end)
+
 -- Tombol UP/DOWN untuk FLY
 local function makeFlyButton(name, text, yOffset)
 	local button = Instance.new("TextButton")
@@ -899,13 +953,19 @@ local function refreshButtons()
 	local function paint(button, label, on, onColor)
 		button.Text = "  " .. label
 		button.BackgroundColor3 = OFF_BG
-	button.BackgroundTransparency = 1
+	button.BackgroundTransparency = 0
 		button.TextColor3 = on and Color3.fromRGB(255, 255, 255)
 			or Color3.fromRGB(200, 200, 205)
 		local pill = button:FindFirstChild("SwitchPill")
 		if pill then
 			pill.BackgroundColor3 = on and PURPLE
-				or Color3.fromRGB(37, 40, 47)
+				or Color3.fromRGB(29, 40, 54)
+			local pillText = pill:FindFirstChild("PillText")
+			if pillText then
+				pillText.Text = on and "ON" or "OFF"
+				pillText.TextColor3 = on and Color3.fromRGB(16, 32, 47)
+					or Color3.fromRGB(147, 161, 177)
+			end
 			local knob = pill:FindFirstChild("Knob")
 			if knob then
 				knob.Position = on and UDim2.new(1, -18, 0.5, -8)
@@ -1027,7 +1087,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN26 + LOG ===")
+	add("=== Raise an Ant Colony SCAN27 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1116,7 +1176,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN26 ===")
+	add("=== END SCAN27 ===")
 	return table.concat(lines, "\n")
 end
 
