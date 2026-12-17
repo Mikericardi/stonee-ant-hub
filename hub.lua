@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v22 (keyless, UI GScripts kecil datar + FindFood) by Stonee
+-- Raise an Ant Colony - Hub v23 (keyless, fitur dirampingkan) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV22] " .. text)
+	print("[AntHubV23] " .. text)
 end
 
 local state = {
@@ -224,7 +224,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV22 = state
+env.StoneeAntHubV23 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -279,7 +279,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV22] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV23] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -372,7 +372,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV22Gui"
+gui.Name = "StoneeAntHubV23Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -831,42 +831,28 @@ end
 
 -- Tab DNA Farm
 local farmTab = tabFrames["DNA Farm"]
-local dodgeDamageButton = makeButton(farmTab, "DodgeDamageButton", "Dodge on Damage: ON")
 local autoBiteButton = makeButton(farmTab, "AutoBiteButton", "AUTOBITE DEKAT: OFF")
-local autoFoodButton = makeButton(farmTab, "AutoFoodButton", "AUTO FOOD: OFF")
-local espFoodButton = makeButton(farmTab, "EspFoodButton", "ESP FOOD: OFF")
 
 -- Tab Nest & Eggs
 local nestTab = tabFrames["Nest & Eggs"]
 local autoHatchButton = makeButton(nestTab, "AutoHatchButton", "AUTO-HATCH AT NEST: OFF")
-local primaryEggButton = makeButton(nestTab, "PrimaryEggButton", "PRIMARY EGG: WORKER FIRST")
-local backupWorkerButton = makeButton(nestTab, "BackupWorkerButton", "Backup: Worker Egg: ON")
-local backupMajorButton = makeButton(nestTab, "BackupMajorButton", "Backup: Major Egg: ON")
-local backupDroneButton = makeButton(nestTab, "BackupDroneButton", "Backup: Drone/Third Egg: ON")
 local tpNestButton = makeButton(nestTab, "TpNestButton", "TP TO MY NEST NOW")
 local safeButton = makeButton(nestTab, "SafeButton", "SET SAFE")
 
 -- Tab War Defense
 local warTab = tabFrames["War Defense"]
-local dodgeButton = makeButton(warTab, "DodgeButton", "GODMODE (melayang aman): OFF")
-local fleeButton = makeButton(warTab, "FleeButton", "FLEE HP<50%: OFF")
 local espQueenButton = makeButton(warTab, "EspQueenButton", "ESP QUEEN: OFF")
 local espNestButton = makeButton(warTab, "EspNestButton", "ESP NEST: OFF")
 local espNpcButton = makeButton(warTab, "EspNpcButton", "ESP NPC: OFF")
 local noHereButton = makeButton(warTab, "NoHereButton", "NOHERE: OFF")
-local armyOrdersButton = makeButton(warTab, "ArmyOrdersButton", "PASUKAN ATTACK/GATHER: OFF")
-local moveNestButton = makeButton(warTab, "MoveNestButton", "PINDAH NEST SAAT DISERANG: OFF")
 
 -- Tab Speed
 local speedTab = tabFrames["Speed"]
 local speedMinus, speedValueLabel, speedPlus = makeValueRow(speedTab, "Speed")
 local flyButton = makeButton(speedTab, "FlyButton", "FLY: OFF")
-local skyButton = makeButton(speedTab, "SkyButton", "SKY HOVER: OFF")
 local noclipButton = makeButton(speedTab, "NoclipButton", "NOCLIP: OFF")
 local logButton = makeButton(speedTab, "LogButton", "LOG: OFF")
 local copyButton = makeButton(speedTab, "CopyButton", "COPY LOG")
-local antiAfkButton = makeButton(speedTab, "AntiAfkButton", "ANTI AFK: OFF")
-local autoQuestButton = makeButton(speedTab, "AutoQuestButton", "AUTO CLAIM QUEST: OFF")
 
 -- Tombol UP/DOWN untuk FLY
 local function makeFlyButton(name, text, yOffset)
@@ -931,35 +917,20 @@ local function refreshButtons()
 			end
 		end
 	end
-	paint(dodgeDamageButton, "Dodge Damage", state.DodgeOnDamage)
 	paint(autoBiteButton, "Auto Bite", state.AutoBite)
-	paint(autoFoodButton, "Auto Food", state.AutoFood)
-	paint(espFoodButton, "ESP Food", state.EspFood)
 	paint(autoHatchButton, "Auto-Hatch", state.AutoHatch,
 		Color3.fromRGB(210, 210, 215))
-	primaryEggButton.Text = "PRIMARY EGG: " .. string.upper(state.PrimaryEgg) .. " FIRST"
-	primaryEggButton.BackgroundColor3 = PURPLE
-	paint(backupWorkerButton, "Backup Worker", state.BackupWorker)
-	paint(backupMajorButton, "Backup Major", state.BackupMajor)
-	paint(backupDroneButton, "Backup Drone", state.BackupDrone)
 	tpNestButton.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
 	safeButton.Text = state.SafePoint and "SAFE ✓ (reset)" or "SET SAFE"
 	safeButton.BackgroundColor3 = state.SafePoint and GREEN or OFF_BG
-	paint(dodgeButton, "GODMODE", state.GodMode)
-	paint(fleeButton, "Flee HP<50%", state.Flee)
 	paint(espQueenButton, "ESP QUEEN", state.EspQueen)
 	paint(espNestButton, "ESP NEST", state.EspNest)
 	paint(espNpcButton, "ESP NPC", state.EspNpc)
 	paint(noHereButton, "NOHERE", shared.StopHere)
-	paint(armyOrdersButton, "Pasukan Attack", state.ArmyOrders)
-	paint(moveNestButton, "Anti Raid Nest", state.MoveNestRaid)
 	speedValueLabel.Text = state.SpeedValue and tostring(state.SpeedValue) or "28"
 	paint(flyButton, "FLY", state.Fly)
-	paint(skyButton, "Sky Hover", state.Sky)
 	paint(noclipButton, "NOCLIP", state.Noclip)
 	paint(logButton, "LOG", shared.LogV3)
-	paint(antiAfkButton, "Anti AFK", state.AntiAfk)
-	paint(autoQuestButton, "Auto Quest", state.AutoQuest)
 	copyButton.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
 	flyUpButton.Visible = state.Fly
 	flyDownButton.Visible = state.Fly
@@ -975,25 +946,9 @@ local function toggle(field, label)
 	refreshButtons()
 end
 
-dodgeDamageButton.MouseButton1Click:Connect(function() toggle("DodgeOnDamage", "Dodge on Damage") end)
 autoBiteButton.MouseButton1Click:Connect(function() toggle("AutoBite", "AUTOBITE") end)
-autoFoodButton.MouseButton1Click:Connect(function() toggle("AutoFood", "AUTO FOOD") end)
-espFoodButton.MouseButton1Click:Connect(function() toggle("EspFood", "ESP FOOD") end)
-armyOrdersButton.MouseButton1Click:Connect(function() toggle("ArmyOrders", "PASUKAN") end)
-moveNestButton.MouseButton1Click:Connect(function() toggle("MoveNestRaid", "PINDAH NEST") end)
-antiAfkButton.MouseButton1Click:Connect(function() toggle("AntiAfk", "ANTI AFK") end)
-autoQuestButton.MouseButton1Click:Connect(function() toggle("AutoQuest", "AUTO CLAIM QUEST") end)
 autoHatchButton.MouseButton1Click:Connect(function() toggle("AutoHatch", "AUTO-HATCH") end)
 
-primaryEggButton.MouseButton1Click:Connect(function()
-	local order = { Worker = "Major", Major = "Drone", Drone = "Worker" }
-	state.PrimaryEgg = order[state.PrimaryEgg] or "Worker"
-	addLog("PRIMARY EGG: " .. state.PrimaryEgg)
-	refreshButtons()
-end)
-backupWorkerButton.MouseButton1Click:Connect(function() toggle("BackupWorker", "Backup Worker") end)
-backupMajorButton.MouseButton1Click:Connect(function() toggle("BackupMajor", "Backup Major") end)
-backupDroneButton.MouseButton1Click:Connect(function() toggle("BackupDrone", "Backup Drone") end)
 
 tpNestButton.MouseButton1Click:Connect(function()
 	local nestPos = findOwnNestPosition()
@@ -1013,8 +968,6 @@ safeButton.MouseButton1Click:Connect(function()
 	refreshButtons()
 end)
 
-dodgeButton.MouseButton1Click:Connect(function() toggle("GodMode", "GODMODE") end)
-fleeButton.MouseButton1Click:Connect(function() toggle("Flee", "FLEE") end)
 espQueenButton.MouseButton1Click:Connect(function() toggle("EspQueen", "ESP QUEEN") end)
 espNestButton.MouseButton1Click:Connect(function() toggle("EspNest", "ESP NEST") end)
 espNpcButton.MouseButton1Click:Connect(function() toggle("EspNpc", "ESP NPC") end)
@@ -1044,7 +997,6 @@ flyButton.MouseButton1Click:Connect(function()
 	refreshButtons()
 end)
 
-skyButton.MouseButton1Click:Connect(function()
 	state.Sky = not state.Sky
 	local _, _, root = getQueen()
 	if state.Sky and root then
@@ -1114,7 +1066,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN22 + LOG ===")
+	add("=== Raise an Ant Colony SCAN23 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1203,7 +1155,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN22 ===")
+	add("=== END SCAN23 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1595,7 +1547,7 @@ local function refreshEsp()
 				local hum = other.Character:FindFirstChildOfClass("Humanoid")
 				local species = other.Character:GetAttribute("Species") or "?"
 				local hp = hum and math.floor(hum.Health) or 0
-				want(other.Character, Color3.fromRGB(255, 60, 60),
+				want(other.Character, Color3.fromRGB(60, 140, 255),
 					("%s [%s] HP %d"):format(other.Name, tostring(species), hp))
 			end
 		end
@@ -2150,10 +2102,10 @@ table.insert(state.Connections, RunService.Heartbeat:Connect(function()
 		tryAutoHatch()
 	end
 
-	if state.AutoFood then tryAutoFood() end
-	if state.ArmyOrders then tryArmyOrders() end
-	if state.AntiAfk then tryAntiAfk() end
-	if state.AutoQuest then tryAutoQuest() end
+	
+	
+	
+	
 	if state.MoveNestRaid then tryMoveNestRaid() end
 
 	updateStatusPill()
@@ -2225,4 +2177,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v22 siap. Auto farm dihapus, GODMODE di tab War.")
+addLog("Hub v23 siap. Auto farm dihapus, GODMODE di tab War.")
