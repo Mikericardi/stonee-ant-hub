@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v17 (keyless, farm jalan normal, GODMODE, UI hitam-emas) by Stonee
+-- Raise an Ant Colony - Hub v18 (keyless, tanpa auto farm, UI abu-hitam rel samping) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV17] " .. text)
+	print("[AntHubV18] " .. text)
 end
 
 local state = {
@@ -224,7 +224,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV17 = state
+env.StoneeAntHubV18 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -279,7 +279,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV17] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV18] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -372,7 +372,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV17Gui"
+gui.Name = "StoneeAntHubV18Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -437,9 +437,9 @@ local function refreshHp()
 end
 
 -- Panel hub 4 tab gaya video: gelap ungu, toggle hijau
-local PURPLE = Color3.fromRGB(212, 175, 55) -- emas
-local GREEN = Color3.fromRGB(40, 200, 90)
-local OFF_BG = Color3.fromRGB(28, 26, 22)
+local PURPLE = Color3.fromRGB(170, 170, 175) -- abu terang
+local GREEN = Color3.fromRGB(210, 210, 215)
+local OFF_BG = Color3.fromRGB(26, 26, 28)
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
@@ -464,12 +464,12 @@ local dragHandle = Instance.new("TextLabel")
 dragHandle.Name = "DragHandle"
 dragHandle.Size = UDim2.new(1, 0, 0, 22)
 dragHandle.Position = UDim2.new(0, 0, 0, 0)
-dragHandle.BackgroundColor3 = Color3.fromRGB(24, 21, 14)
+dragHandle.BackgroundColor3 = Color3.fromRGB(22, 22, 24)
 dragHandle.BackgroundTransparency = 0.15
-dragHandle.TextColor3 = Color3.fromRGB(232, 201, 116)
+dragHandle.TextColor3 = Color3.fromRGB(190, 190, 195)
 dragHandle.Font = Enum.Font.GothamBold
 dragHandle.TextSize = 13
-dragHandle.Text = "⠿  geser menu dari sini  ⠿"
+dragHandle.Text = "-  geser menu dari sini  -"
 dragHandle.Parent = panel
 local dragCorner = Instance.new("UICorner")
 dragCorner.CornerRadius = UDim.new(0, 14)
@@ -492,7 +492,7 @@ subtitle.Name = "Subtitle"
 subtitle.Size = UDim2.new(1, -140, 0, 16)
 subtitle.Position = UDim2.new(0, 12, 0, 52)
 subtitle.BackgroundTransparency = 1
-subtitle.TextColor3 = Color3.fromRGB(190, 170, 120)
+subtitle.TextColor3 = Color3.fromRGB(150, 150, 155)
 subtitle.Font = Enum.Font.Gotham
 subtitle.TextSize = 11
 subtitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -516,10 +516,10 @@ local function headerButton(name, text, xOffset, color)
 	return button
 end
 
-local headerCopyButton = headerButton("HeaderCopy", "COPY", -128, Color3.fromRGB(45, 40, 70))
+local headerCopyButton = headerButton("HeaderCopy", "COPY", -128, Color3.fromRGB(45, 45, 50))
 headerCopyButton.Size = UDim2.new(0, 52, 0, 30)
 headerCopyButton.TextSize = 11
-local minimizeButton = headerButton("Minimize", "-", -72, Color3.fromRGB(35, 32, 55))
+local minimizeButton = headerButton("Minimize", "-", -72, Color3.fromRGB(35, 35, 38))
 local closeButton = headerButton("Close", "X", -38, Color3.fromRGB(190, 45, 55))
 
 -- Tombol melayang untuk membuka menu lagi
@@ -548,7 +548,7 @@ local function fitPanel()
 	local camera = workspace.CurrentCamera
 	if not camera then return end
 	local viewport = camera.ViewportSize
-	local width = math.clamp(viewport.X * 0.34, 205, 260)
+	local width = math.clamp(viewport.X * 0.30, 230, 300)
 	local height = math.clamp(viewport.Y - 72, 280, 470)
 	panel.Size = UDim2.new(0, width, 0, height)
 	local x = math.clamp(panel.Position.X.Offset, 0, math.max(0, viewport.X - width))
@@ -605,7 +605,7 @@ resizeGrip.Name = "ResizeGrip"
 resizeGrip.Size = UDim2.new(0, 34, 0, 34)
 resizeGrip.Position = UDim2.new(1, -34, 1, -34)
 resizeGrip.BackgroundTransparency = 1
-resizeGrip.TextColor3 = Color3.fromRGB(232, 201, 116)
+resizeGrip.TextColor3 = Color3.fromRGB(190, 190, 195)
 resizeGrip.Font = Enum.Font.GothamBold
 resizeGrip.TextSize = 18
 resizeGrip.Text = "◢"
@@ -658,24 +658,24 @@ local activeTab = "DNA Farm"
 for i, tabName in ipairs(tabNames) do
 	local button = Instance.new("TextButton")
 	button.Name = "Tab_" .. tabName
-	button.Size = UDim2.new(0.25, -7, 0, 30)
-	button.Position = UDim2.new((i - 1) * 0.25, 6, 0, 74)
-	button.BackgroundColor3 = Color3.fromRGB(24, 22, 18)
+	button.Size = UDim2.new(0, 62, 0, 52)
+	button.Position = UDim2.new(0, 8, 0, 74 + (i - 1) * 60)
+	button.BackgroundColor3 = Color3.fromRGB(24, 24, 26)
 	button.TextColor3 = Color3.fromRGB(220, 220, 235)
 	button.Font = Enum.Font.GothamBold
 	button.TextSize = 11
-	button.Text = ({ ["DNA Farm"] = "Farm", ["Nest & Eggs"] = "Eggs",
+	button.Text = ({ ["DNA Farm"] = "Tempur", ["Nest & Eggs"] = "Telur",
 		["War Defense"] = "War", ["Speed"] = "Speed" })[tabName] or tabName
 	button.Parent = panel
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 15)
+	corner.CornerRadius = UDim.new(0, 12)
 	corner.Parent = button
 	tabButtons[tabName] = button
 
 	local frame = Instance.new("ScrollingFrame")
 	frame.Name = "Content_" .. tabName
-	frame.Size = UDim2.new(1, -16, 1, -120)
-	frame.Position = UDim2.new(0, 8, 0, 112)
+	frame.Size = UDim2.new(1, -88, 1, -86)
+	frame.Position = UDim2.new(0, 80, 0, 74)
 	frame.BackgroundTransparency = 1
 	frame.BorderSizePixel = 0
 	frame.ScrollBarThickness = 3
@@ -697,9 +697,9 @@ local function selectTab(tabName)
 	activeTab = tabName
 	for name, button in pairs(tabButtons) do
 		button.BackgroundColor3 = name == tabName and PURPLE
-			or Color3.fromRGB(24, 22, 18)
+			or Color3.fromRGB(24, 24, 26)
 		button.TextColor3 = name == tabName
-			and Color3.fromRGB(20, 16, 4) or Color3.fromRGB(235, 225, 200)
+			and Color3.fromRGB(15, 15, 17) or Color3.fromRGB(220, 220, 225)
 		tabFrames[name].Visible = name == tabName
 	end
 end
@@ -723,14 +723,35 @@ local function makeButton(parent, name, text)
 	button.TextColor3 = Color3.fromRGB(255, 255, 255)
 	button.Font = Enum.Font.GothamBold
 	button.TextSize = 13
-	button.Text = text
+	button.Text = "  " .. text
+	button.TextXAlignment = Enum.TextXAlignment.Left
 	button.AutoButtonColor = true
 	button.Parent = parent
+	local pill = Instance.new("Frame")
+	pill.Name = "SwitchPill"
+	pill.Size = UDim2.new(0, 36, 0, 20)
+	pill.Position = UDim2.new(1, -44, 0.5, -10)
+	pill.BackgroundColor3 = Color3.fromRGB(55, 55, 60)
+	pill.BorderSizePixel = 0
+	pill.Parent = button
+	local pillCorner = Instance.new("UICorner")
+	pillCorner.CornerRadius = UDim.new(0, 10)
+	pillCorner.Parent = pill
+	local knob = Instance.new("Frame")
+	knob.Name = "Knob"
+	knob.Size = UDim2.new(0, 16, 0, 16)
+	knob.Position = UDim2.new(0, 2, 0.5, -8)
+	knob.BackgroundColor3 = Color3.fromRGB(140, 140, 145)
+	knob.BorderSizePixel = 0
+	knob.Parent = pill
+	local knobCorner = Instance.new("UICorner")
+	knobCorner.CornerRadius = UDim.new(0, 8)
+	knobCorner.Parent = knob
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = button
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(120, 98, 40)
+	stroke.Color = Color3.fromRGB(90, 90, 95)
 	stroke.Thickness = 1
 	stroke.Parent = button
 	return button
@@ -741,7 +762,7 @@ local function makeValueRow(parent, labelText)
 	row.Name = "ValueRow_" .. labelText
 	row.LayoutOrder = nextOrder(parent)
 	row.Size = UDim2.new(1, -4, 0, 40)
-	row.BackgroundColor3 = Color3.fromRGB(20, 19, 16)
+	row.BackgroundColor3 = Color3.fromRGB(20, 20, 22)
 	row.BorderSizePixel = 0
 	row.Parent = parent
 	local corner = Instance.new("UICorner")
@@ -763,7 +784,7 @@ local function makeValueRow(parent, labelText)
 		local button = Instance.new("TextButton")
 		button.Size = UDim2.new(0, 30, 0, 30)
 		button.Position = UDim2.new(xScale, 0, 0.5, -15)
-		button.BackgroundColor3 = Color3.fromRGB(42, 36, 22)
+		button.BackgroundColor3 = Color3.fromRGB(48, 48, 52)
 		button.TextColor3 = Color3.fromRGB(255, 255, 255)
 		button.Font = Enum.Font.GothamBold
 		button.TextSize = 15
@@ -782,7 +803,7 @@ local function makeValueRow(parent, labelText)
 	value.Size = UDim2.new(0.16, 0, 1, 0)
 	value.Position = UDim2.new(0.69, 0, 0, 0)
 	value.BackgroundTransparency = 1
-	value.TextColor3 = Color3.fromRGB(232, 201, 116)
+	value.TextColor3 = Color3.fromRGB(230, 230, 235)
 	value.Font = Enum.Font.GothamBold
 	value.TextSize = 13
 	value.Text = "?"
@@ -793,12 +814,7 @@ end
 
 -- Tab DNA Farm
 local farmTab = tabFrames["DNA Farm"]
-local autoFarmButton = makeButton(farmTab, "AutoFarmButton", "DNA AUTO-FARM: OFF [V]")
-local strikeMinus, strikeValue, strikePlus = makeValueRow(farmTab, "Strike Dist (studs)")
-local biteMinus, biteValue, bitePlus = makeValueRow(farmTab, "Bite Speed (s)")
-local farmSpeedMinus, farmSpeedValue, farmSpeedPlus = makeValueRow(farmTab, "Farm Speed")
 local dodgeDamageButton = makeButton(farmTab, "DodgeDamageButton", "Dodge on Damage: ON")
-local skipBossButton = makeButton(farmTab, "SkipBossButton", "Skip Assassin/Boss Bugs: OFF")
 local autoBiteButton = makeButton(farmTab, "AutoBiteButton", "AUTOBITE DEKAT: OFF")
 local autoFoodButton = makeButton(farmTab, "AutoFoodButton", "AUTO FOOD: OFF")
 local espFoodButton = makeButton(farmTab, "EspFoodButton", "ESP FOOD: OFF")
@@ -881,27 +897,35 @@ bindHold(flyDownButton, "FlyDown")
 
 local function refreshButtons()
 	local function paint(button, label, on, onColor)
-		button.Text = label .. (on and ": ON" or ": OFF")
-		button.BackgroundColor3 = on and (onColor or GREEN) or OFF_BG
+		button.Text = "  " .. label
+		button.BackgroundColor3 = on and Color3.fromRGB(52, 52, 56) or OFF_BG
+		button.TextColor3 = on and Color3.fromRGB(255, 255, 255)
+			or Color3.fromRGB(200, 200, 205)
+		local pill = button:FindFirstChild("SwitchPill")
+		if pill then
+			pill.BackgroundColor3 = on and Color3.fromRGB(225, 225, 230)
+				or Color3.fromRGB(55, 55, 60)
+			local knob = pill:FindFirstChild("Knob")
+			if knob then
+				knob.Position = on and UDim2.new(1, -18, 0.5, -8)
+					or UDim2.new(0, 2, 0.5, -8)
+				knob.BackgroundColor3 = on and Color3.fromRGB(20, 20, 22)
+					or Color3.fromRGB(140, 140, 145)
+			end
+		end
 	end
-	autoFarmButton.Text = "DNA AUTO-FARM: " .. (state.AutoFarm and "ON" or "OFF") .. " [V]"
-	autoFarmButton.BackgroundColor3 = state.AutoFarm and GREEN or OFF_BG
-	strikeValue.Text = string.format("%.1f", state.StrikeDist)
-	biteValue.Text = string.format("%.2f", state.BiteInterval)
-	farmSpeedValue.Text = tostring(state.FarmSpeed)
 	paint(dodgeDamageButton, "Dodge on Damage", state.DodgeOnDamage)
-	paint(skipBossButton, "Skip Assassin/Boss Bugs", state.SkipBoss)
 	paint(autoBiteButton, "AUTOBITE DEKAT", state.AutoBite)
 	paint(autoFoodButton, "AUTO FOOD", state.AutoFood)
 	paint(espFoodButton, "ESP FOOD", state.EspFood)
 	paint(autoHatchButton, "AUTO-HATCH AT NEST", state.AutoHatch,
-		Color3.fromRGB(50, 130, 255))
+		Color3.fromRGB(210, 210, 215))
 	primaryEggButton.Text = "PRIMARY EGG: " .. string.upper(state.PrimaryEgg) .. " FIRST"
 	primaryEggButton.BackgroundColor3 = PURPLE
 	paint(backupWorkerButton, "Backup: Worker Egg", state.BackupWorker)
 	paint(backupMajorButton, "Backup: Major Egg", state.BackupMajor)
 	paint(backupDroneButton, "Backup: Drone/Third Egg", state.BackupDrone)
-	tpNestButton.BackgroundColor3 = Color3.fromRGB(70, 50, 140)
+	tpNestButton.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
 	safeButton.Text = state.SafePoint and "SAFE ✓ (reset)" or "SET SAFE"
 	safeButton.BackgroundColor3 = state.SafePoint and GREEN or OFF_BG
 	paint(dodgeButton, "GODMODE (melayang aman)", state.GodMode)
@@ -919,7 +943,7 @@ local function refreshButtons()
 	paint(logButton, "LOG", shared.LogV3)
 	paint(antiAfkButton, "ANTI AFK", state.AntiAfk)
 	paint(autoQuestButton, "AUTO CLAIM QUEST", state.AutoQuest)
-	copyButton.BackgroundColor3 = Color3.fromRGB(45, 40, 70)
+	copyButton.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
 	flyUpButton.Visible = state.Fly
 	flyDownButton.Visible = state.Fly
 	if not state.Fly then
@@ -934,42 +958,7 @@ local function toggle(field, label)
 	refreshButtons()
 end
 
-autoFarmButton.MouseButton1Click:Connect(function()
-	toggle("AutoFarm", "DNA AUTO-FARM")
-	if not state.AutoFarm then
-		local _, humanoid, root = getQueen()
-		if humanoid and root then
-			humanoid.AutoRotate = true
-			humanoid:Move(Vector3.zero, false)
-		end
-	end
-end)
-strikeMinus.MouseButton1Click:Connect(function()
-	state.StrikeDist = math.max(2, state.StrikeDist - 0.5)
-	refreshButtons()
-end)
-strikePlus.MouseButton1Click:Connect(function()
-	state.StrikeDist = math.min(9, state.StrikeDist + 0.5)
-	refreshButtons()
-end)
-biteMinus.MouseButton1Click:Connect(function()
-	state.BiteInterval = math.max(0.05, state.BiteInterval - 0.02)
-	refreshButtons()
-end)
-bitePlus.MouseButton1Click:Connect(function()
-	state.BiteInterval = math.min(1, state.BiteInterval + 0.02)
-	refreshButtons()
-end)
-farmSpeedMinus.MouseButton1Click:Connect(function()
-	state.FarmSpeed = math.max(10, state.FarmSpeed - 2)
-	refreshButtons()
-end)
-farmSpeedPlus.MouseButton1Click:Connect(function()
-	state.FarmSpeed = math.min(32, state.FarmSpeed + 2)
-	refreshButtons()
-end)
 dodgeDamageButton.MouseButton1Click:Connect(function() toggle("DodgeOnDamage", "Dodge on Damage") end)
-skipBossButton.MouseButton1Click:Connect(function() toggle("SkipBoss", "Skip Assassin/Boss") end)
 autoBiteButton.MouseButton1Click:Connect(function() toggle("AutoBite", "AUTOBITE") end)
 autoFoodButton.MouseButton1Click:Connect(function() toggle("AutoFood", "AUTO FOOD") end)
 espFoodButton.MouseButton1Click:Connect(function() toggle("EspFood", "ESP FOOD") end)
@@ -1070,14 +1059,6 @@ logButton.MouseButton1Click:Connect(function()
 	refreshButtons()
 end)
 
--- Hotkey V untuk DNA AUTO-FARM (PC)
-table.insert(state.Connections, UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then return end
-	if input.KeyCode == Enum.KeyCode.V then
-		toggle("AutoFarm", "DNA AUTO-FARM")
-	end
-end))
-
 -- Laporan untuk v4
 local function describeFolder(folderName, limit)
 	local lines = { "-- Workspace." .. folderName .. " --" }
@@ -1116,7 +1097,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN17 + LOG ===")
+	add("=== Raise an Ant Colony SCAN18 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1205,7 +1186,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN17 ===")
+	add("=== END SCAN18 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1551,6 +1532,14 @@ local function npcSpeciesName(model)
 			return value
 		end
 	end
+	local label = model:FindFirstChild("CreatureLabel")
+	if label then
+		for _, desc in ipairs(label:GetDescendants()) do
+			if desc:IsA("TextLabel") and desc.Text ~= "" then
+				return desc.Text
+			end
+		end
+	end
 	for _, child in ipairs(model:GetChildren()) do
 		local value = child:GetAttribute("Species")
 		if type(value) == "string" and value ~= "" then
@@ -1718,7 +1707,6 @@ function collectFood()
 end
 
 local function tryAutoFood()
-	if state.AutoFarm then return end
 	if os.clock() - state.LastFoodTick < 0.1 then return end
 	state.LastFoodTick = os.clock()
 	local _, humanoid, root = getQueen()
@@ -1762,7 +1750,7 @@ local function tryArmyOrders()
 	-- Format tebakan dari ColonyStateController.SetOrders({[caste]=order});
 	-- LOG akan memperlihatkan format aslinya untuk diperbaiki
 	pcall(function()
-		networkerEvent:FireServer("SetOrders", true, {
+		networkerEvent:FireServer("SetOrders", false, {
 			Worker = "Gather",
 			Major = "Attack",
 			Third = "Guard",
@@ -2041,8 +2029,7 @@ local function updateStatusPill()
 
 	if state.AutoFarm then
 		statusDot.BackgroundColor3 = Color3.fromRGB(60, 230, 110)
-		statusText.Text = ("DNA FARM: ON • %s • HP %d/%d"):format(
-			state.FarmTargetName or "mencari mob", hp, maxHp)
+		statusText.Text = ("HP %d/%d"):format(hp, maxHp)
 	elseif state.AutoHatch then
 		statusDot.BackgroundColor3 = Color3.fromRGB(80, 160, 255)
 		statusText.Text = ("LAYING %s EGG • HP %d/%d"):format(
@@ -2054,7 +2041,7 @@ local function updateStatusPill()
 			local mob = nearestNpcMob(root.Position)
 			mobs = mob and 1 or 0
 		end
-		statusText.Text = ("DNA FARM: OFF [V] FREE ROAM - SPEED: %d | MOBS: %d")
+		statusText.Text = ("SPEED: %d | MOBS: %d")
 			:format(speed, mobs)
 	end
 end
@@ -2111,10 +2098,6 @@ table.insert(state.Connections, RunService.Heartbeat:Connect(function()
 
 	if state.AutoBite then
 		tryAutoBite()
-	end
-
-	if state.AutoFarm then
-		tryAutoFarm()
 	end
 
 	if state.AutoHatch then
@@ -2196,4 +2179,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v17 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
+addLog("Hub v18 siap. Auto farm dihapus, GODMODE di tab War.")
