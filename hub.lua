@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v15 (keyless, meluncur halus tanpa CFrame) by Stonee
+-- Raise an Ant Colony - Hub v16 (keyless, +Auto Food/ESP Food/pasukan/Anti AFK/quest) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV15] " .. text)
+	print("[AntHubV16] " .. text)
 end
 
 local state = {
@@ -196,6 +196,18 @@ local state = {
 	EspQueen = false,
 	EspNest = false,
 	EspNpc = false,
+	AutoFood = false,
+	EspFood = false,
+	ArmyOrders = false,
+	AntiAfk = false,
+	AutoQuest = false,
+	MoveNestRaid = false,
+	LastFoodTick = 0,
+	LastOrders = 0,
+	LastAfk = 0,
+	LastQuest = 0,
+	LastRaidCheck = 0,
+	FoodPhase = "cari",
 	EspObjects = {},
 	LastEspRefresh = 0,
 	Fly = false,
@@ -211,7 +223,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV15 = state
+env.StoneeAntHubV16 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -266,7 +278,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV15] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV16] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -359,7 +371,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV15Gui"
+gui.Name = "StoneeAntHubV16Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -750,6 +762,8 @@ local farmSpeedMinus, farmSpeedValue, farmSpeedPlus = makeValueRow(farmTab, "Far
 local dodgeDamageButton = makeButton(farmTab, "DodgeDamageButton", "Dodge on Damage: ON")
 local skipBossButton = makeButton(farmTab, "SkipBossButton", "Skip Assassin/Boss Bugs: OFF")
 local autoBiteButton = makeButton(farmTab, "AutoBiteButton", "AUTOBITE DEKAT: OFF")
+local autoFoodButton = makeButton(farmTab, "AutoFoodButton", "AUTO FOOD: OFF")
+local espFoodButton = makeButton(farmTab, "EspFoodButton", "ESP FOOD: OFF")
 
 -- Tab Nest & Eggs
 local nestTab = tabFrames["Nest & Eggs"]
@@ -769,6 +783,8 @@ local espQueenButton = makeButton(warTab, "EspQueenButton", "ESP QUEEN: OFF")
 local espNestButton = makeButton(warTab, "EspNestButton", "ESP NEST: OFF")
 local espNpcButton = makeButton(warTab, "EspNpcButton", "ESP NPC: OFF")
 local noHereButton = makeButton(warTab, "NoHereButton", "NOHERE: OFF")
+local armyOrdersButton = makeButton(warTab, "ArmyOrdersButton", "PASUKAN ATTACK/GATHER: OFF")
+local moveNestButton = makeButton(warTab, "MoveNestButton", "PINDAH NEST SAAT DISERANG: OFF")
 
 -- Tab Speed
 local speedTab = tabFrames["Speed"]
@@ -778,6 +794,8 @@ local skyButton = makeButton(speedTab, "SkyButton", "SKY HOVER: OFF")
 local noclipButton = makeButton(speedTab, "NoclipButton", "NOCLIP: OFF")
 local logButton = makeButton(speedTab, "LogButton", "LOG: OFF")
 local copyButton = makeButton(speedTab, "CopyButton", "COPY LOG")
+local antiAfkButton = makeButton(speedTab, "AntiAfkButton", "ANTI AFK: OFF")
+local autoQuestButton = makeButton(speedTab, "AutoQuestButton", "AUTO CLAIM QUEST: OFF")
 
 -- Tombol UP/DOWN untuk FLY
 local function makeFlyButton(name, text, yOffset)
@@ -836,6 +854,8 @@ local function refreshButtons()
 	paint(dodgeDamageButton, "Dodge on Damage", state.DodgeOnDamage)
 	paint(skipBossButton, "Skip Assassin/Boss Bugs", state.SkipBoss)
 	paint(autoBiteButton, "AUTOBITE DEKAT", state.AutoBite)
+	paint(autoFoodButton, "AUTO FOOD", state.AutoFood)
+	paint(espFoodButton, "ESP FOOD", state.EspFood)
 	paint(autoHatchButton, "AUTO-HATCH AT NEST", state.AutoHatch,
 		Color3.fromRGB(50, 130, 255))
 	primaryEggButton.Text = "PRIMARY EGG: " .. string.upper(state.PrimaryEgg) .. " FIRST"
@@ -852,11 +872,15 @@ local function refreshButtons()
 	paint(espNestButton, "ESP NEST", state.EspNest)
 	paint(espNpcButton, "ESP NPC", state.EspNpc)
 	paint(noHereButton, "NOHERE", shared.StopHere)
+	paint(armyOrdersButton, "PASUKAN ATTACK/GATHER", state.ArmyOrders)
+	paint(moveNestButton, "PINDAH NEST SAAT DISERANG", state.MoveNestRaid)
 	speedValueLabel.Text = state.SpeedValue and tostring(state.SpeedValue) or "28"
 	paint(flyButton, "FLY", state.Fly)
 	paint(skyButton, "SKY HOVER", state.Sky)
 	paint(noclipButton, "NOCLIP", state.Noclip)
 	paint(logButton, "LOG", shared.LogV3)
+	paint(antiAfkButton, "ANTI AFK", state.AntiAfk)
+	paint(autoQuestButton, "AUTO CLAIM QUEST", state.AutoQuest)
 	copyButton.BackgroundColor3 = Color3.fromRGB(45, 40, 70)
 	flyUpButton.Visible = state.Fly
 	flyDownButton.Visible = state.Fly
@@ -909,6 +933,12 @@ end)
 dodgeDamageButton.MouseButton1Click:Connect(function() toggle("DodgeOnDamage", "Dodge on Damage") end)
 skipBossButton.MouseButton1Click:Connect(function() toggle("SkipBoss", "Skip Assassin/Boss") end)
 autoBiteButton.MouseButton1Click:Connect(function() toggle("AutoBite", "AUTOBITE") end)
+autoFoodButton.MouseButton1Click:Connect(function() toggle("AutoFood", "AUTO FOOD") end)
+espFoodButton.MouseButton1Click:Connect(function() toggle("EspFood", "ESP FOOD") end)
+armyOrdersButton.MouseButton1Click:Connect(function() toggle("ArmyOrders", "PASUKAN") end)
+moveNestButton.MouseButton1Click:Connect(function() toggle("MoveNestRaid", "PINDAH NEST") end)
+antiAfkButton.MouseButton1Click:Connect(function() toggle("AntiAfk", "ANTI AFK") end)
+autoQuestButton.MouseButton1Click:Connect(function() toggle("AutoQuest", "AUTO CLAIM QUEST") end)
 autoHatchButton.MouseButton1Click:Connect(function() toggle("AutoHatch", "AUTO-HATCH") end)
 
 primaryEggButton.MouseButton1Click:Connect(function()
@@ -1048,7 +1078,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN15 + LOG ===")
+	add("=== Raise an Ant Colony SCAN16 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1065,9 +1095,12 @@ local function buildReport()
 	for _, line in ipairs(describeFolder("Nests", 12)) do add(line) end
 	for _, line in ipairs(describeFolder("Units", 30)) do add(line) end
 	for _, line in ipairs(describeFolder("Eggs", 12)) do add(line) end
+	for _, line in ipairs(describeFolder("Food", 12)) do add(line) end
+	for _, line in ipairs(describeFolder("Foods", 12)) do add(line) end
+	for _, line in ipairs(describeFolder("Crumbs", 12)) do add(line) end
 
 	if decompile then
-		add("-- Bedah script client: cari Bite/Here/Units/SetSkillLevel/EquipSpecies --")
+		add("-- Bedah script client: Bite/BuyEgg/SetOrders/Food/Quest/Nest --")
 		local sources = {}
 		local playerScripts = player:FindFirstChild("PlayerScripts")
 		if playerScripts then
@@ -1086,7 +1119,7 @@ local function buildReport()
 			end
 		end
 
-		local keywords = { '"Bite"', '"BuyEgg"', '"Here"', '"Units"', "SetSkillLevel", "EquipSpecies" }
+		local keywords = { '"Bite"', '"BuyEgg"', '"Here"', '"Units"', "SetSkillLevel", "EquipSpecies", '"SetOrders"', '"SetOrder"', '"Food"', '"Quest"', '"Nest"', '"ClaimQuest"', '"Deposit"' }
 		local budget, scanned = 8000, 0
 		for _, scriptObj in ipairs(sources) do
 			if budget <= 0 or scanned >= 160 then break end
@@ -1115,7 +1148,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN15 ===")
+	add("=== END SCAN16 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1503,6 +1536,15 @@ local function refreshEsp()
 		end
 	end
 
+	if state.EspFood then
+		for _, food in ipairs(collectFood()) do
+			local dist = (food.Position - queenPos).Magnitude
+			if dist < 300 then
+				want(food.Model, Color3.fromRGB(120, 255, 140), "Food: " .. food.Name)
+			end
+		end
+	end
+
 	-- Hapus yang tidak lagi diinginkan
 	for model in pairs(state.EspObjects) do
 		if not desired[model] then
@@ -1558,6 +1600,140 @@ local function refreshEsp()
 	end
 end
 
+
+
+-- Fitur v16: Auto Food, ESP Food, pasukan, Anti AFK, quest, raid
+function collectFood()
+	local foods = {}
+	local seen = {}
+	local function consider(obj)
+		if seen[obj] then return end
+		seen[obj] = true
+		local pos = modelPosition(obj)
+		if pos then
+			table.insert(foods, { Model = obj, Name = obj.Name, Position = pos })
+		end
+	end
+	for _, folderName in ipairs({ "Food", "Foods", "Crumbs", "FoodItems", "Pickups" }) do
+		local folder = workspace:FindFirstChild(folderName)
+		if folder then
+			for _, child in ipairs(folder:GetChildren()) do
+				consider(child)
+			end
+		end
+	end
+	-- Cadangan: objek workspace bernama mengandung food/crumb
+	for _, child in ipairs(workspace:GetChildren()) do
+		local lower = string.lower(child.Name)
+		if string.find(lower, "food", 1, true)
+			or string.find(lower, "crumb", 1, true) then
+			consider(child)
+		end
+	end
+	return foods
+end
+
+local function tryAutoFood()
+	if state.AutoFarm then return end
+	if os.clock() - state.LastFoodTick < 0.1 then return end
+	state.LastFoodTick = os.clock()
+	local _, humanoid, root = getQueen()
+	if not humanoid or not root or humanoid.Health <= 0 then return end
+	humanoid.WalkSpeed = state.FarmSpeed
+	if state.FoodPhase == "setor" then
+		local nestPos = findOwnNestPosition()
+		if nestPos then
+			if (nestPos - root.Position).Magnitude < 8 then
+				state.FoodPhase = "cari"
+				addLog("AUTO FOOD: sampai nest, makanan disetor")
+			else
+				humanoid.AutoRotate = true
+				humanoid:MoveTo(nestPos)
+			end
+			return
+		end
+		state.FoodPhase = "cari"
+	end
+	local nearest, nearestDist = nil, math.huge
+	for _, food in ipairs(collectFood()) do
+		local dist = (food.Position - root.Position).Magnitude
+		if dist < nearestDist then
+			nearest, nearestDist = food, dist
+		end
+	end
+	if not nearest then return end
+	if nearestDist < 6 then
+		state.FoodPhase = "setor"
+		addLog("AUTO FOOD: ambil " .. nearest.Name .. ", kembali ke nest")
+	else
+		humanoid.AutoRotate = true
+		humanoid:MoveTo(nearest.Position)
+	end
+end
+
+local function tryArmyOrders()
+	if os.clock() - state.LastOrders < 5 then return end
+	state.LastOrders = os.clock()
+	if not networkerEvent then return end
+	-- Format tebakan dari ColonyStateController.SetOrders({[caste]=order});
+	-- LOG akan memperlihatkan format aslinya untuk diperbaiki
+	pcall(function()
+		networkerEvent:FireServer("SetOrders", true, {
+			Worker = "Gather",
+			Major = "Attack",
+			Third = "Guard",
+			Drone = "Guard",
+		})
+	end)
+end
+
+local function tryAntiAfk()
+	if os.clock() - state.LastAfk < 60 then return end
+	state.LastAfk = os.clock()
+	local _, humanoid = getQueen()
+	if humanoid and humanoid.Health > 0 then
+		pcall(function() humanoid.Jump = true end)
+	end
+	local vu = game:GetService("VirtualUser")
+	pcall(function()
+		vu:CaptureController()
+		vu:ClickButton2(Vector2.new(0, 0))
+	end)
+end
+
+local function tryAutoQuest()
+	if os.clock() - state.LastQuest < 10 then return end
+	state.LastQuest = os.clock()
+	if networkerFunction then
+		task.spawn(function()
+			pcall(function()
+				networkerFunction:InvokeServer("ClaimQuest", false)
+			end)
+		end)
+	end
+end
+
+local function tryMoveNestRaid()
+	if os.clock() - state.LastRaidCheck < 2 then return end
+	state.LastRaidCheck = os.clock()
+	local nestPos = findOwnNestPosition()
+	if not nestPos then return end
+	local _, _, root = getQueen()
+	if not root then return end
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player and other.Character then
+			local otherRoot = other.Character:FindFirstChild("HumanoidRootPart")
+			if otherRoot
+				and (otherRoot.Position - nestPos).Magnitude < 40
+				and (root.Position - nestPos).Magnitude > 60 then
+				addLog("RAID terdeteksi dekat nest oleh " .. other.Name
+					.. ", queen pulang ke nest")
+				teleportTo(nestPos + Vector3.new(0, 3, 0), "PULANG RAID")
+				return
+			end
+		end
+	end
+end
 
 -- DNA AUTO-FARM + AUTO-HATCH + status pill
 local function isBossThreat(threat)
@@ -1869,9 +2045,15 @@ table.insert(state.Connections, RunService.Heartbeat:Connect(function()
 		tryAutoHatch()
 	end
 
+	if state.AutoFood then tryAutoFood() end
+	if state.ArmyOrders then tryArmyOrders() end
+	if state.AntiAfk then tryAntiAfk() end
+	if state.AutoQuest then tryAutoQuest() end
+	if state.MoveNestRaid then tryMoveNestRaid() end
+
 	updateStatusPill()
 
-	if state.EspQueen or state.EspNest or state.EspNpc then
+	if state.EspQueen or state.EspNest or state.EspNpc or state.EspFood then
 		refreshEsp()
 	elseif next(state.EspObjects) ~= nil then
 		for model in pairs(state.EspObjects) do
@@ -1938,4 +2120,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v15 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
+addLog("Hub v16 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
