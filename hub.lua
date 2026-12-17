@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v29 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v30 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -197,6 +197,7 @@ local state = {
 	EspQueen = false,
 	EspNest = false,
 	EspNpc = false,
+	EspHp = true,
 	AutoFood = false,
 	EspFood = false,
 	ArmyOrders = false,
@@ -854,6 +855,7 @@ local warTab = tabFrames["War Defense"]
 local espQueenButton = makeButton(warTab, "EspQueenButton", "ESP QUEEN: OFF")
 local espNestButton = makeButton(warTab, "EspNestButton", "ESP NEST: OFF")
 local espNpcButton = makeButton(warTab, "EspNpcButton", "ESP NPC: OFF")
+local espHpButton = makeButton(warTab, "EspHpButton", "ESP HP: ON")
 
 -- Tab Speed
 local speedTab = tabFrames["Speed"]
@@ -978,6 +980,8 @@ local function refreshButtons()
 	paint(espQueenButton, "ESP QUEEN", state.EspQueen)
 	paint(espNestButton, "ESP NEST", state.EspNest)
 	paint(espNpcButton, "ESP NPC", state.EspNpc)
+	paint(espHpButton, "ESP HP", state.EspHp)
+	hpFrame.Visible = state.EspHp
 	speedValueLabel.Text = state.SpeedValue and tostring(state.SpeedValue) or "28"
 	paint(flyButton, "FLY", state.Fly)
 	paint(logButton, "LOG", shared.LogV3)
@@ -1029,6 +1033,7 @@ end)
 espQueenButton.MouseButton1Click:Connect(function() toggle("EspQueen", "ESP QUEEN") end)
 espNestButton.MouseButton1Click:Connect(function() toggle("EspNest", "ESP NEST") end)
 espNpcButton.MouseButton1Click:Connect(function() toggle("EspNpc", "ESP NPC") end)
+espHpButton.MouseButton1Click:Connect(function() toggle("EspHp", "ESP HP") end)
 
 speedMinus.MouseButton1Click:Connect(function()
 	state.SpeedValue = math.max(12, (state.SpeedValue or 28) - 4)
@@ -1093,7 +1098,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN29 + LOG ===")
+	add("=== Raise an Ant Colony SCAN30 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1182,7 +1187,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN29 ===")
+	add("=== END SCAN30 ===")
 	return table.concat(lines, "\n")
 end
 
