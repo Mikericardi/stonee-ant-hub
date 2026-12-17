@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v30 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v31 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -167,6 +167,8 @@ local state = {
 	Dodge = false,
 	GodMode = false,
 	AutoBite = false,
+	AutoAttack = false,
+	LastAutoAttack = 0,
 	LastAutoBite = 0,
 	LastAutoBiteScan = 0,
 	LastDodge = 0,
@@ -391,7 +393,7 @@ local hpFrame = Instance.new("Frame")
 hpFrame.Name = "HpHud"
 hpFrame.Size = UDim2.new(0, 130, 0, 20)
 hpFrame.AnchorPoint = Vector2.new(1, 0)
-hpFrame.Position = UDim2.new(1, -8, 0, 8)
+hpFrame.Position = UDim2.new(1, -8, 0, -28)
 hpFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
 hpFrame.BackgroundTransparency = 0.25
 hpFrame.BorderSizePixel = 0
@@ -844,6 +846,7 @@ end
 -- Tab DNA Farm
 local farmTab = tabFrames["DNA Farm"]
 local autoBiteButton = makeButton(farmTab, "AutoBiteButton", "AUTOBITE DEKAT: OFF")
+local autoAttackButton = makeButton(farmTab, "AutoAttackButton", "AUTO ATTACK: OFF")
 
 -- Tab Nest & Eggs
 local nestTab = tabFrames["Nest & Eggs"]
@@ -969,6 +972,7 @@ local function refreshButtons()
 		end
 	end
 	paint(autoBiteButton, "Auto Bite", state.AutoBite)
+	paint(autoAttackButton, "Auto Attack", state.AutoAttack)
 	-- Tombol aksi (bukan toggle): sembunyikan pill ON/OFF-nya
 	for _, actionButton in ipairs({ tpNestButton, safeButton, copyButton }) do
 		local actionPill = actionButton:FindFirstChild("SwitchPill")
@@ -1001,8 +1005,10 @@ local function toggle(field, label)
 end
 
 autoBiteButton.MouseButton1Click:Connect(function() toggle("AutoBite", "AUTOBITE") end)
+autoAttackButton.MouseButton1Click:Connect(function() toggle("AutoAttack", "AUTO ATTACK") end)
 stopAll.MouseButton1Click:Connect(function()
 	state.AutoBite = false
+	state.AutoAttack = false
 	state.EspQueen = false
 	state.EspNest = false
 	state.EspNpc = false
@@ -1098,7 +1104,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN30 + LOG ===")
+	add("=== Raise an Ant Colony SCAN31 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1187,7 +1193,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN30 ===")
+	add("=== END SCAN31 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1512,6 +1518,51 @@ local function tryAutoBite()
 	end
 end
 
+
+local function isAllyPlayer(other)
+	if other.Team and player.Team and other.Team == player.Team then return true end
+	for _, attr in ipairs({ "Ally", "Allied", "Diplomacy", "Relation", "GroupId", "InGroup" }) do
+		local mine, theirs = player:GetAttribute(attr), other:GetAttribute(attr)
+		if mine ~= nil and theirs ~= nil and mine == theirs
+			and mine ~= false and mine ~= "" then
+			return true
+		end
+	end
+	return false
+end
+
+-- Auto Attack: hanya menggigit saat queen di dalam hitbox NPC/musuh,
+-- tidak menyerang koloni sendiri, sekutu, atau pihak netral
+local function tryAutoAttack()
+	if not networkerEvent then return end
+	if os.clock() - state.LastAutoAttack < 0.85 then return end
+	local _, humanoid, root = getQueen()
+	if not humanoid or not root or humanoid.Health <= 0 then return end
+	local queenPos = root.Position
+	local nearest, nearestDist = nil, math.huge
+	for _, threat in ipairs(collectThreats(queenPos)) do
+		local isPlayer = typeof(threat.Target) == "Instance"
+			and threat.Target:IsA("Player")
+		if isPlayer and isAllyPlayer(threat.Target) then
+			-- sekutu: lewati
+		else
+			local delta = queenPos - threat.Position
+			local flatDist = Vector3.new(delta.X, 0, delta.Z).Magnitude
+			local hitbox = (threat.Radius or 4.5) + 2
+			if math.abs(delta.Y) < 8 and flatDist <= hitbox
+				and flatDist < nearestDist then
+				nearest, nearestDist = threat, flatDist
+			end
+		end
+	end
+	if nearest and nearest.Target ~= nil then
+		state.LastAutoAttack = os.clock()
+		networkerEvent:FireServer("Bite", true, nearest.Target, nearest.Position)
+		if shared.LogV3 then
+			addLog(("AUTO ATTACK %s jarak=%.1f"):format(nearest.Name, nearestDist))
+		end
+	end
+end
 
 -- ESP: highlight + label tembus dinding
 local function clearEspFor(model)
@@ -2126,6 +2177,9 @@ table.insert(state.Connections, RunService.Heartbeat:Connect(function()
 		tryGodMode()
 	end
 
+	if state.AutoAttack then
+		tryAutoAttack()
+	end
 	if state.AutoBite then
 		tryAutoBite()
 	end
