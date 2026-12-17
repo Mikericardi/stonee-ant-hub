@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v32 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v33 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -168,6 +168,12 @@ local state = {
 	GodMode = false,
 	AutoBite = false,
 	AutoAttack = false,
+	TriggerAttack = true,
+	TriggerTarget = nil,
+	TriggerName = nil,
+	LastTriggerBite = 0,
+	ScriptBiting = false,
+	Ended = false,
 	LastAutoAttack = 0,
 	LastAutoBite = 0,
 	LastAutoBiteScan = 0,
@@ -335,12 +341,31 @@ local function cleanupQueen()
 end
 
 local function teleportTo(position, reason)
-	local _, _, root = getQueen()
+	local character, _, root = getQueen()
 	if not root then return end
 	local rotation = root.CFrame - root.Position
-	root.AssemblyLinearVelocity = Vector3.zero
-	root.AssemblyAngularVelocity = Vector3.zero
-	root.CFrame = CFrame.new(position) * rotation
+	local function place()
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		if character and character.PivotTo then
+			character:PivotTo(CFrame.new(position) * rotation)
+		else
+			root.CFrame = CFrame.new(position) * rotation
+		end
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+	place()
+	-- Ulangi beberapa kali supaya server menerima posisi baru
+	-- (kalau cuma sekali, analog membuat queen balik ke tempat lama)
+	task.spawn(function()
+		for _ = 1, 4 do
+			task.wait(0.12)
+			place()
+			if networkerEvent then
+				pcall(function() networkerEvent:FireServer("Here", true) end)
+			end
+		end
+	end)
 	addLog(("TELEPORT %s -> %s"):format(reason, tostring(position)))
 end
 
@@ -572,7 +597,20 @@ local function setPanelVisible(visible)
 	floatButton.Visible = not visible
 end
 minimizeButton.MouseButton1Click:Connect(function() setPanelVisible(false) end)
-closeButton.MouseButton1Click:Connect(function() setPanelVisible(false) end)
+closeButton.MouseButton1Click:Connect(function()
+	-- X: akhiri script sepenuhnya
+	state.Ended = true
+	for _, conn in ipairs(state.Connections) do
+		pcall(function() conn:Disconnect() end)
+	end
+	for model in pairs(state.EspObjects) do
+		for _, obj in ipairs(state.EspObjects[model]) do
+			pcall(function() obj:Destroy() end)
+		end
+	end
+	state.EspObjects = {}
+	pcall(function() gui:Destroy() end)
+end)
 do
 	local dragging, moved, dragStartPos, startOffset = false, false, nil, nil
 	floatButton.InputBegan:Connect(function(input)
@@ -847,6 +885,7 @@ end
 local farmTab = tabFrames["DNA Farm"]
 local autoBiteButton = makeButton(farmTab, "AutoBiteButton", "AUTOBITE DEKAT: OFF")
 local autoAttackButton = makeButton(farmTab, "AutoAttackButton", "AUTO ATTACK: OFF")
+local triggerButton = makeButton(farmTab, "TriggerButton", "TRIGGER ATTACK: ON")
 
 -- Tab Nest & Eggs
 local nestTab = tabFrames["Nest & Eggs"]
@@ -973,6 +1012,7 @@ local function refreshButtons()
 	end
 	paint(autoBiteButton, "Auto Bite", state.AutoBite)
 	paint(autoAttackButton, "Auto Attack", state.AutoAttack)
+	paint(triggerButton, "Trigger Attack", state.TriggerAttack)
 	-- Tombol aksi (bukan toggle): sembunyikan pill ON/OFF-nya
 	for _, actionButton in ipairs({ tpNestButton, safeButton, copyButton }) do
 		local actionPill = actionButton:FindFirstChild("SwitchPill")
@@ -1006,6 +1046,7 @@ end
 
 autoBiteButton.MouseButton1Click:Connect(function() toggle("AutoBite", "AUTOBITE") end)
 autoAttackButton.MouseButton1Click:Connect(function() toggle("AutoAttack", "AUTO ATTACK") end)
+triggerButton.MouseButton1Click:Connect(function() toggle("TriggerAttack", "TRIGGER ATTACK") end)
 stopAll.MouseButton1Click:Connect(function()
 	state.AutoBite = false
 	state.AutoAttack = false
@@ -1104,7 +1145,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN32 + LOG ===")
+	add("=== Raise an Ant Colony SCAN33 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1193,7 +1234,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN32 ===")
+	add("=== END SCAN33 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1558,10 +1599,65 @@ local function tryAutoAttack()
 	end
 	if nearest and nearest.Target ~= nil then
 		state.LastAutoAttack = os.clock()
+		state.ScriptBiting = true
 		networkerEvent:FireServer("Bite", true, nearest.Target, nearest.Position)
+		state.ScriptBiting = false
 		if shared.LogV3 then
 			addLog(("AUTO ATTACK %s jarak=%.1f"):format(nearest.Name, nearestDist))
 		end
+	end
+end
+
+-- Trigger Attack: kamu gigit 1x manual, script melanjutkan menyerang
+-- target yang sama otomatis (termasuk pemain, karena kamu yang memulai)
+local function tryTriggerAttack()
+	if not state.TriggerAttack or not state.TriggerTarget then return end
+	if not networkerEvent then return end
+	if os.clock() - state.LastTriggerBite < 0.85 then return end
+	local _, humanoid, root = getQueen()
+	if not humanoid or not root or humanoid.Health <= 0 then return end
+	local queenPos = root.Position
+	for _, threat in ipairs(collectThreats(queenPos)) do
+		if threat.Target == state.TriggerTarget then
+			local delta = queenPos - threat.Position
+			local flatDist = Vector3.new(delta.X, 0, delta.Z).Magnitude
+			if flatDist > 30 then
+				state.TriggerTarget, state.TriggerName = nil, nil
+				addLog("TRIGGER lepas: target terlalu jauh")
+				return
+			end
+			if math.abs(delta.Y) < 8 and flatDist <= (threat.Radius or 4.5) + 6 then
+				state.LastTriggerBite = os.clock()
+				state.ScriptBiting = true
+				networkerEvent:FireServer("Bite", true, threat.Target, threat.Position)
+				state.ScriptBiting = false
+			end
+			return
+		end
+	end
+	-- target sudah tidak ada (mati/hilang)
+	state.TriggerTarget, state.TriggerName = nil, nil
+end
+
+-- Tangkap gigitan manualmu lewat hook FireServer "Bite"
+do
+	local ok, mt = pcall(getrawmetatable, game)
+	if ok and mt and mt.__namecall then
+		local oldNamecall = mt.__namecall
+		pcall(setreadonly, mt, false)
+		mt.__namecall = newcclosure(function(self, ...)
+			local args = { ... }
+			if getnamecallmethod() == "FireServer"
+				and args[1] == "Bite" and args[3] ~= nil
+				and not state.ScriptBiting and state.TriggerAttack
+				and not state.Ended then
+				state.TriggerTarget = args[3]
+				state.TriggerName = tostring(args[3])
+				addLog("TRIGGER terkunci ke " .. state.TriggerName)
+			end
+			return oldNamecall(self, ...)
+		end)
+		pcall(setreadonly, mt, true)
 	end
 end
 
@@ -2178,6 +2274,8 @@ table.insert(state.Connections, RunService.Heartbeat:Connect(function()
 		tryGodMode()
 	end
 
+	if state.Ended then return end
+	tryTriggerAttack()
 	if state.AutoAttack then
 		tryAutoAttack()
 	end
@@ -2264,4 +2362,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v32 siap.")
+addLog("Hub v33 siap.")
