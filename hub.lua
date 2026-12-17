@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v13 (keyless, strike jauh + melayang) by Stonee
+-- Raise an Ant Colony - Hub v14 (keyless, queen menghadap mob) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV13] " .. text)
+	print("[AntHubV14] " .. text)
 end
 
 local state = {
@@ -211,7 +211,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV13 = state
+env.StoneeAntHubV14 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -266,7 +266,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV13] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV14] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -359,7 +359,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV13Gui"
+gui.Name = "StoneeAntHubV14Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -877,6 +877,7 @@ autoFarmButton.MouseButton1Click:Connect(function()
 	if not state.AutoFarm then
 		local _, humanoid, root = getQueen()
 		if humanoid and root then
+			humanoid.AutoRotate = true
 			humanoid:MoveTo(root.Position)
 		end
 	end
@@ -1047,7 +1048,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN13 + LOG ===")
+	add("=== Raise an Ant Colony SCAN14 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1114,7 +1115,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN13 ===")
+	add("=== END SCAN14 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1649,13 +1650,24 @@ local function tryAutoFarm()
 			-- selalu terjaga persis dan mob tidak pernah menempel.
 			-- Inilah cara script di video terlihat kebal.
 			local delta = dest - queenPos
-			local step = math.min(delta.Magnitude, 1.3)
+			local step = math.min(delta.Magnitude, 0.85)
+			-- Queen selalu menghadap mob dan AutoRotate dimatikan
+			-- selama tempur, supaya kamera tidak berputar ke
+			-- belakang melawan arah gerak
+			humanoid.AutoRotate = false
+			local newPos = queenPos
 			if step > 0.01 then
-				local rotation = root.CFrame - root.Position
-				root.AssemblyLinearVelocity = Vector3.zero
-				root.CFrame = CFrame.new(queenPos + delta.Unit * step) * rotation
+				newPos = queenPos + delta.Unit * step
+			end
+			local look = Vector3.new(mob.Position.X, newPos.Y, mob.Position.Z)
+			root.AssemblyLinearVelocity = Vector3.zero
+			if (look - newPos).Magnitude > 0.1 then
+				root.CFrame = CFrame.lookAt(newPos, look)
+			else
+				root.CFrame = CFrame.new(newPos) * (root.CFrame - root.Position)
 			end
 		else
+			humanoid.AutoRotate = true
 			humanoid:MoveTo(dest)
 		end
 		if dist <= state.StrikeDist + 4 then
@@ -1937,4 +1949,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v13 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
+addLog("Hub v14 siap. HP asli tampil di atas. Nyalakan DODGE, dan FLEE sebagai pengaman terakhir.")
