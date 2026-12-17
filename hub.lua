@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v31 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v32 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -179,7 +179,7 @@ local state = {
 	AutoFarm = false,
 	StrikeDist = 6.0,
 	BiteInterval = 0.12,
-	DodgeOnDamage = true,
+	DodgeOnDamage = false,
 	SkipBoss = true,
 	FarmAngle = 0,
 	FarmCycleStart = 0,
@@ -1104,7 +1104,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN31 + LOG ===")
+	add("=== Raise an Ant Colony SCAN32 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1193,7 +1193,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN31 ===")
+	add("=== END SCAN32 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1541,10 +1541,11 @@ local function tryAutoAttack()
 	local queenPos = root.Position
 	local nearest, nearestDist = nil, math.huge
 	for _, threat in ipairs(collectThreats(queenPos)) do
-		local isPlayer = typeof(threat.Target) == "Instance"
-			and threat.Target:IsA("Player")
-		if isPlayer and isAllyPlayer(threat.Target) then
-			-- sekutu: lewati
+		-- Hanya NPC angka: queen/pasukan pemain (netral, sekutu, musuh)
+		-- tidak pernah diserang otomatis
+		if type(threat.Target) ~= "number"
+			or not string.match(threat.Name, "^NPC:") then
+			-- lewati
 		else
 			local delta = queenPos - threat.Position
 			local flatDist = Vector3.new(delta.X, 0, delta.Z).Magnitude
@@ -2263,4 +2264,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v26 siap. Auto farm dihapus, GODMODE di tab War.")
+addLog("Hub v32 siap.")
