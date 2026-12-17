@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v21 (keyless, Auto Food bawah tanah) by Stonee
+-- Raise an Ant Colony - Hub v22 (keyless, UI GScripts kecil datar + FindFood) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -159,7 +159,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV21] " .. text)
+	print("[AntHubV22] " .. text)
 end
 
 local state = {
@@ -224,7 +224,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV21 = state
+env.StoneeAntHubV22 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -279,7 +279,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV21] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV22] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -372,7 +372,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV21Gui"
+gui.Name = "StoneeAntHubV22Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -451,12 +451,13 @@ panel.BorderSizePixel = 0
 panel.Parent = gui
 
 local panelCorner = Instance.new("UICorner")
-panelCorner.CornerRadius = UDim.new(0, 14)
+panelCorner.CornerRadius = UDim.new(0, 8)
 panelCorner.Parent = panel
 
 local panelStroke = Instance.new("UIStroke")
 panelStroke.Color = PURPLE
-panelStroke.Thickness = 1.2
+panelStroke.Thickness = 1
+panelStroke.Color = Color3.fromRGB(38, 42, 49)
 panelStroke.Parent = panel
 
 -- Pegangan geser di paling atas panel: seret dari sini ke mana saja
@@ -468,8 +469,9 @@ dragHandle.BackgroundColor3 = Color3.fromRGB(26, 28, 33)
 dragHandle.BackgroundTransparency = 0.15
 dragHandle.TextColor3 = Color3.fromRGB(139, 144, 153)
 dragHandle.Font = Enum.Font.GothamBold
+dragHandle.TextXAlignment = Enum.TextXAlignment.Left
 dragHandle.TextSize = 13
-dragHandle.Text = "S  STONEE HUB  -  geser dari sini"
+dragHandle.Text = "S"
 dragHandle.Parent = panel
 local dragCorner = Instance.new("UICorner")
 dragCorner.CornerRadius = UDim.new(0, 14)
@@ -548,8 +550,8 @@ local function fitPanel()
 	local camera = workspace.CurrentCamera
 	if not camera then return end
 	local viewport = camera.ViewportSize
-	local width = math.clamp(viewport.X * 0.32, 250, 320)
-	local height = math.clamp(viewport.Y - 80, 270, 430)
+	local width = math.clamp(viewport.X * 0.24, 250, 300)
+	local height = math.clamp(viewport.Y * 0.62, 240, 330)
 	panel.Size = UDim2.new(0, width, 0, height)
 	local x = math.clamp(panel.Position.X.Offset, 0, math.max(0, viewport.X - width))
 	local y = math.clamp(panel.Position.Y.Offset, 0, math.max(0, viewport.Y - height))
@@ -719,11 +721,12 @@ local function makeButton(parent, name, text)
 	local button = Instance.new("TextButton")
 	button.Name = name
 	button.LayoutOrder = nextOrder(parent)
-	button.Size = UDim2.new(1, -4, 0, 38)
+	button.Size = UDim2.new(1, -4, 0, 30)
 	button.BackgroundColor3 = OFF_BG
+	button.BackgroundTransparency = 1
 	button.TextColor3 = Color3.fromRGB(255, 255, 255)
-	button.Font = Enum.Font.GothamBold
-	button.TextSize = 12
+	button.Font = Enum.Font.Gotham
+	button.TextSize = 11
 	button.Text = "  " .. text
 	button.TextXAlignment = Enum.TextXAlignment.Left
 	button.AutoButtonColor = true
@@ -761,13 +764,13 @@ local function makeButton(parent, name, text)
 	local knobCorner = Instance.new("UICorner")
 	knobCorner.CornerRadius = UDim.new(0, 8)
 	knobCorner.Parent = knob
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = button
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(18, 20, 24)
-	stroke.Thickness = 1
-	stroke.Parent = button
+	local divider = Instance.new("Frame")
+	divider.Name = "Divider"
+	divider.Size = UDim2.new(1, 0, 0, 1)
+	divider.Position = UDim2.new(0, 0, 1, -1)
+	divider.BackgroundColor3 = Color3.fromRGB(38, 42, 49)
+	divider.BorderSizePixel = 0
+	divider.Parent = button
 	return button
 end
 
@@ -913,6 +916,7 @@ local function refreshButtons()
 	local function paint(button, label, on, onColor)
 		button.Text = "  " .. label
 		button.BackgroundColor3 = OFF_BG
+	button.BackgroundTransparency = 1
 		button.TextColor3 = on and Color3.fromRGB(255, 255, 255)
 			or Color3.fromRGB(200, 200, 205)
 		local pill = button:FindFirstChild("SwitchPill")
@@ -1110,7 +1114,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN21 + LOG ===")
+	add("=== Raise an Ant Colony SCAN22 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1199,7 +1203,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN21 ===")
+	add("=== END SCAN22 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1763,6 +1767,12 @@ local function tryAutoFood()
 		end
 	end
 	if not nearest then
+		if os.clock() - (state.FindFoodAt or 0) > 5 then
+			state.FindFoodAt = os.clock()
+			pcall(function() networkerEvent:FireServer("FindFood", false) end)
+			pcall(function() networkerFunction:InvokeServer("FindFood", false) end)
+			addLog("AUTO FOOD: picu FindFood (CARI MAKANAN)")
+		end
 		if os.clock() - (state.FoodNoneLogAt or 0) > 10 then
 			state.FoodNoneLogAt = os.clock()
 			addLog("AUTO FOOD: tidak ada FoodPickup ditemukan")
@@ -2215,4 +2225,4 @@ cleanupQueen()
 bindHealth()
 refreshHp()
 refreshButtons()
-addLog("Hub v21 siap. Auto farm dihapus, GODMODE di tab War.")
+addLog("Hub v22 siap. Auto farm dihapus, GODMODE di tab War.")
