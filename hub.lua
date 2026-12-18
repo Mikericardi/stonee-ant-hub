@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v43 (keyless, UI Obsidian + atas Rayfield) by Stonee
+-- Raise an Ant Colony - Hub v44 (keyless, UI Obsidian + atas Rayfield) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -165,7 +165,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV43] " .. text)
+	print("[AntHubV44] " .. text)
 end
 
 local state = {
@@ -244,7 +244,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV43 = state
+env.StoneeAntHubV44 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -299,7 +299,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV43] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV44] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -411,7 +411,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV43Gui"
+gui.Name = "StoneeAntHubV44Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -487,7 +487,7 @@ local function refreshHp()
 	end
 end
 
--- Panel hub v43: badan Obsidian (hitam pekat, sidebar status,
+-- Panel hub v44: badan Obsidian (hitam pekat, sidebar status,
 -- groupbox, checkbox) + atas Rayfield (title bar hitam, tombol
 -- ikon garis search/settings/minimise/close, tab pill berikon).
 -- Drag BENAR-BENAR bebas: tanpa clamp, panel boleh keluar layar.
@@ -545,7 +545,7 @@ do
 	local camera = workspace.CurrentCamera
 	local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
 	local width = math.min(560, viewport.X * 0.62)
-	local height = math.min(340, viewport.Y * 0.78)
+	local height = math.min(340, viewport.Y * 0.82)
 	panel.Size = UDim2.new(0, width, 0, height)
 	panel.Position = UDim2.new(0,
 		math.max(0, (viewport.X - width) / 2), 0,
@@ -711,7 +711,8 @@ local function makeFreeDraggable(handle, target, onTap)
 		if moved then
 			-- anchor pill di tengah: konversi ke offset absolut sekali
 			if target.AnchorPoint.X ~= 0 or target.AnchorPoint.Y ~= 0 then
-				local abs = target.AbsolutePosition
+				local inset = game:GetService("GuiService"):GetGuiInset()
+				local abs = target.AbsolutePosition - inset
 				target.AnchorPoint = Vector2.new(0, 0)
 				target.Position = UDim2.new(0, abs.X, 0, abs.Y)
 				startPos = target.Position
@@ -832,14 +833,14 @@ sidebar.Parent = body
 corner(sidebar, 8)
 stroke(sidebar, STROKE_FAINT, 1, 0.4)
 
-label(sidebar, "Stonee", UDim2.new(1, -24, 0, 24),
-	UDim2.new(0, 14, 0, 10), Enum.Font.GothamBold, 15, TEXT_ON)
-label(sidebar, "Queen HP", UDim2.new(1, -24, 0, 16),
-	UDim2.new(0, 14, 0, 42), Enum.Font.Gotham, 11, TEXT_OFF)
+label(sidebar, "Stonee", UDim2.new(1, -24, 0, 22),
+	UDim2.new(0, 14, 0, 8), Enum.Font.GothamBold, 15, TEXT_ON)
+label(sidebar, "Queen HP", UDim2.new(1, -24, 0, 14),
+	UDim2.new(0, 14, 0, 32), Enum.Font.Gotham, 11, TEXT_OFF)
 
 local sidebarHpTrack = Instance.new("Frame")
-sidebarHpTrack.Size = UDim2.new(1, -28, 0, 18)
-sidebarHpTrack.Position = UDim2.new(0, 14, 0, 60)
+sidebarHpTrack.Size = UDim2.new(1, -28, 0, 16)
+sidebarHpTrack.Position = UDim2.new(0, 14, 0, 48)
 sidebarHpTrack.BackgroundColor3 = Color3.fromRGB(38, 38, 42)
 sidebarHpTrack.BorderSizePixel = 0
 sidebarHpTrack.Parent = sidebar
@@ -859,18 +860,18 @@ sidebarHpText = label(sidebarHpTrack, "HP ?", UDim2.new(1, 0, 1, 0),
 statusDot = Instance.new("Frame")
 statusDot.Name = "StatusDot"
 statusDot.Size = UDim2.new(0, 8, 0, 8)
-statusDot.Position = UDim2.new(0, 14, 0, 92)
+statusDot.Position = UDim2.new(0, 14, 0, 76)
 statusDot.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
 statusDot.BorderSizePixel = 0
 statusDot.Parent = sidebar
 corner(statusDot, 4)
 statusText = label(sidebar, "Status: siap", UDim2.new(1, -40, 0, 18),
-	UDim2.new(0, 28, 0, 87), Enum.Font.Gotham, 11, TEXT_OFF)
+	UDim2.new(0, 28, 0, 71), Enum.Font.Gotham, 11, TEXT_OFF)
 statusText.TextTruncate = Enum.TextTruncate.AtEnd
 
 local function sidebarRow(text, y)
 	local button = Instance.new("TextButton")
-	button.Size = UDim2.new(1, -16, 0, 30)
+	button.Size = UDim2.new(1, -16, 0, 28)
 	button.Position = UDim2.new(0, 8, 0, y)
 	button.BackgroundTransparency = 1
 	button.Text = ""
@@ -890,13 +891,20 @@ local function sidebarRow(text, y)
 	return button
 end
 
-local sidebarSettingsButton = sidebarRow("UI Settings", 116)
+local sidebarSettingsButton = sidebarRow("UI Settings", 94)
 -- headerCopyButton: tombol Copy Log di sidebar (handler di bawah)
-local headerCopyButton = sidebarRow("Copy Log", 150)
+local headerCopyButton = sidebarRow("Copy Log", 124)
 
-label(sidebar, "version: v43", UDim2.new(1, 0, 0, 16),
-	UDim2.new(0, 0, 1, -24), Enum.Font.Gotham, 11,
+local versionLabel = label(sidebar, "version: v44", UDim2.new(1, 0, 0, 16),
+	UDim2.new(0, 0, 1, -22), Enum.Font.Gotham, 11,
 	Color3.fromRGB(130, 130, 140), Enum.TextXAlignment.Center)
+-- Sembunyikan label versi kalau sidebar terlalu pendek (layar
+-- landscape pendek / search terbuka) supaya tidak menimpa Copy Log.
+local function refreshVersionLabel(searchOpen)
+	local bodyHeight = panel.Size.Y.Offset - (searchOpen and 138 or 102)
+	versionLabel.Visible = bodyHeight >= 185
+end
+refreshVersionLabel(false)
 
 -- Konten tab (termasuk Settings tersembunyi dari ikon settings)
 local contentArea = Instance.new("Frame")
@@ -1388,9 +1396,31 @@ logButton.MouseButton1Click:Connect(function()
 	refreshButtons()
 end)
 
+-- Tombol aksi juga bisa dicari (bukan cuma toggle)
+local searchActions = {
+	{ Name = "TP TO MY NEST teleport nest", Tab = "Nest", Button = tpNestButton },
+	{ Name = "SET SAFE POINT titik aman", Tab = "Nest", Button = safeButton },
+	{ Name = "COPY LOG salin log", Tab = "Movement", Button = copyButton },
+	{ Name = "Speed kecepatan jalan", Tab = "Movement", Button = speedPlus },
+}
+for _, button in ipairs(stopAllButtons) do
+	table.insert(searchActions,
+		{ Name = "STOP ALL berhenti semua", Tab = "Nest", Button = button })
+end
+for _, entry in ipairs(searchActions) do
+	local hl = Instance.new("UIStroke")
+	hl.Name = "SearchHighlight"
+	hl.Color = PURPLE
+	hl.Thickness = 2
+	hl.Transparency = 1
+	hl.Parent = entry.Button
+	entry.Highlight = hl
+end
+
 -- Search: filter/highlight baris fitur, lompat ke tab hasil pertama
 searchButton.MouseButton1Click:Connect(function()
 	searchBar.Visible = not searchBar.Visible
+	refreshVersionLabel(searchBar.Visible)
 	if searchBar.Visible then
 		body.Position = UDim2.new(0, 12, 0, 128)
 		body.Size = UDim2.new(1, -24, 1, -138)
@@ -1413,6 +1443,14 @@ searchBox:GetPropertyChangedSignal("Text"):Connect(function()
 		row.Label.TextTransparency = match and 0 or 0.55
 		if match and query ~= "" and not firstTab then
 			firstTab = row.Tab
+		end
+	end
+	for _, entry in ipairs(searchActions) do
+		local match = query ~= ""
+			and string.find(string.lower(entry.Name), query, 1, true) ~= nil
+		entry.Highlight.Transparency = match and 0 or 1
+		if match and not firstTab then
+			firstTab = entry.Tab
 		end
 	end
 	if firstTab and firstTab ~= activeTab then
@@ -1458,7 +1496,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN43 + LOG ===")
+	add("=== Raise an Ant Colony SCAN44 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1547,7 +1585,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN43 ===")
+	add("=== END SCAN44 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -2763,4 +2801,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v43 siap.")
+addLog("Hub v44 siap.")
