@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v35 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v36 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -75,6 +75,12 @@ for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "Ston
 	local old = env[key]
 	if old then
 		old.Destroyed = true
+		old.Ended = true
+		if old.OriginalWalkSpeed then
+			local ch = player.Character
+			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+			if hum then pcall(function() hum.WalkSpeed = old.OriginalWalkSpeed end) end
+		end
 		if old.BlockForwarder then
 			pcall(function() old.BlockForwarder:Disconnect() end)
 		end
@@ -603,12 +609,15 @@ closeButton.MouseButton1Click:Connect(function()
 	state.Ended = true
 	state.Destroyed = true
 	state.TriggerTarget, state.TriggerName = nil, nil
+	shared.LogV3 = false
+	shared.StopHere = false
 	local _, humanoid, root = getQueen()
 	if humanoid and state.OriginalWalkSpeed then
 		humanoid.WalkSpeed = state.OriginalWalkSpeed
 	end
 	if root then
 		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
 	end
 	for _, conn in ipairs(state.Connections) do
 		pcall(function() conn:Disconnect() end)
@@ -1040,7 +1049,7 @@ local function refreshButtons()
 	paint(espNpcButton, "ESP NPC", state.EspNpc)
 	paint(espHpButton, "ESP HP", state.EspHp)
 	hpFrame.Visible = state.EspHp
-	speedValueLabel.Text = state.SpeedValue and tostring(state.SpeedValue) or "28"
+	speedValueLabel.Text = state.SpeedValue and tostring(state.SpeedValue) or "Normal"
 	paint(flyButton, "FLY", state.Fly)
 	paint(logButton, "LOG", shared.LogV3)
 	copyButton.BackgroundColor3 = Color3.fromRGB(30, 61, 87)
@@ -1062,7 +1071,12 @@ autoFarmButton.MouseButton1Click:Connect(function() toggle("AutoFarm", "DNA AUTO
 skipBossButton.MouseButton1Click:Connect(function() toggle("SkipBoss", "SKIP BOSS") end)
 autoBiteButton.MouseButton1Click:Connect(function() toggle("AutoBite", "AUTOBITE") end)
 autoAttackButton.MouseButton1Click:Connect(function() toggle("AutoAttack", "AUTO ATTACK") end)
-triggerButton.MouseButton1Click:Connect(function() toggle("TriggerAttack", "TRIGGER ATTACK") end)
+triggerButton.MouseButton1Click:Connect(function()
+	toggle("TriggerAttack", "TRIGGER ATTACK")
+	if not state.TriggerAttack then
+		state.TriggerTarget, state.TriggerName = nil, nil
+	end
+end)
 stopAll.MouseButton1Click:Connect(function()
 	state.AutoFarm = false
 	state.AutoBite = false
@@ -1074,6 +1088,17 @@ stopAll.MouseButton1Click:Connect(function()
 	state.EspNpc = false
 	state.EspHp = false
 	state.Fly = false
+	state.FlyUp, state.FlyDown = false, false
+	state.FarmTargetName = nil
+	state.Sky, state.GodMode, state.AutoHatch = false, false, false
+	state.MoveNestRaid, state.Flee, state.Noclip = false, false, false
+	state.DodgeOnDamage, state.EspFood, state.AutoFood = false, false, false
+	shared.LogV3 = false
+	local _, _, stopRoot = getQueen()
+	if stopRoot then
+		stopRoot.AssemblyLinearVelocity = Vector3.zero
+		stopRoot.AssemblyAngularVelocity = Vector3.zero
+	end
 	if state.SpeedValue then
 		state.SpeedValue = nil
 		local _, humanoid = getQueen()
@@ -1096,10 +1121,15 @@ tpNestButton.MouseButton1Click:Connect(function()
 end)
 
 safeButton.MouseButton1Click:Connect(function()
-	local _, _, root = getQueen()
-	if root then
-		state.SafePoint = root.Position + Vector3.new(0, 3, 0)
-		addLog("Titik aman diset di " .. tostring(state.SafePoint))
+	if state.SafePoint then
+		state.SafePoint = nil
+		addLog("Titik aman dihapus")
+	else
+		local _, _, root = getQueen()
+		if root then
+			state.SafePoint = root.Position + Vector3.new(0, 3, 0)
+			addLog("Titik aman diset di " .. tostring(state.SafePoint))
+		end
 	end
 	refreshButtons()
 end)
@@ -1172,7 +1202,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN35 + LOG ===")
+	add("=== Raise an Ant Colony SCAN36 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1261,7 +1291,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN35 ===")
+	add("=== END SCAN36 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1358,6 +1388,7 @@ local function modelPosition(model)
 		return model.Position, model
 	end
 	local root = model:FindFirstChild("HumanoidRootPart")
+		or model:FindFirstChild("Root")
 		or model:FindFirstChild("Collider")
 		or model.PrimaryPart
 	if root then
@@ -1585,7 +1616,7 @@ local function tryAutoBite()
 	if nearest and nearestDist < 9 and nearest.Target ~= nil then
 		state.LastAutoBite = os.clock()
 		state.ScriptBiting = true
-		networkerEvent:FireServer("Bite", true, nearest.Target, nearest.Position)
+		pcall(function() networkerEvent:FireServer("Bite", true, nearest.Target, nearest.Position) end)
 		state.ScriptBiting = false
 		if shared.LogV3 then
 			addLog(("AUTOBITE %s target=%s jarak=%.1f"):format(
@@ -1620,7 +1651,8 @@ local function tryAutoAttack()
 		-- Hanya NPC angka: queen/pasukan pemain (netral, sekutu, musuh)
 		-- tidak pernah diserang otomatis
 		if type(threat.Target) ~= "number"
-			or not string.match(threat.Name, "^NPC:") then
+			or not string.match(threat.Name, "^NPC:")
+			or string.find(string.lower(npcSpeciesName(threat.Model)), "assassin") then
 			-- lewati
 		else
 			local delta = queenPos - threat.Position
@@ -1635,7 +1667,7 @@ local function tryAutoAttack()
 	if nearest and nearest.Target ~= nil then
 		state.LastAutoAttack = os.clock()
 		state.ScriptBiting = true
-		networkerEvent:FireServer("Bite", true, nearest.Target, nearest.Position)
+		pcall(function() networkerEvent:FireServer("Bite", true, nearest.Target, nearest.Position) end)
 		state.ScriptBiting = false
 		if shared.LogV3 then
 			addLog(("AUTO ATTACK %s jarak=%.1f"):format(nearest.Name, nearestDist))
@@ -1647,6 +1679,8 @@ end
 -- target yang sama otomatis (termasuk pemain, karena kamu yang memulai)
 local function tryTriggerAttack()
 	if not state.TriggerAttack or not state.TriggerTarget then return end
+	if os.clock() - (state.LastTriggerScan or 0) < 0.1 then return end
+	state.LastTriggerScan = os.clock()
 	if not networkerEvent then return end
 	if os.clock() - state.LastTriggerBite < 0.85 then return end
 	local _, humanoid, root = getQueen()
@@ -1664,7 +1698,7 @@ local function tryTriggerAttack()
 			if math.abs(delta.Y) < 8 and flatDist <= (threat.Radius or 4.5) + 6 then
 				state.LastTriggerBite = os.clock()
 				state.ScriptBiting = true
-				networkerEvent:FireServer("Bite", true, threat.Target, threat.Position)
+				pcall(function() networkerEvent:FireServer("Bite", true, threat.Target, threat.Position) end)
 				state.ScriptBiting = false
 			end
 			return
@@ -1676,8 +1710,9 @@ end
 
 -- Tangkap gigitan manualmu lewat hook FireServer "Bite"
 do
+	pcall(function()
 	local ok, mt = pcall(getrawmetatable, game)
-	if ok and mt and mt.__namecall then
+	if ok and mt and mt.__namecall and newcclosure and setreadonly then
 		local oldNamecall = mt.__namecall
 		pcall(setreadonly, mt, false)
 		mt.__namecall = newcclosure(function(self, ...)
@@ -1695,6 +1730,7 @@ do
 		end)
 		pcall(setreadonly, mt, true)
 	end
+	end)
 end
 
 -- ESP: highlight + label tembus dinding
@@ -2058,12 +2094,13 @@ end
 local function nearestNpcMob(queenPos)
 	local nearest, nearestDist = nil, math.huge
 	for _, threat in ipairs(collectThreats(queenPos)) do
-		if string.sub(threat.Name, 1, 4) == "NPC:" then
+		if string.sub(threat.Name, 1, 4) == "NPC:"
+			and type(threat.Target) == "number" then
 			local species = npcSpeciesName(threat.Model)
 			if not (state.SkipBoss and isBossThreat(threat))
 				and not string.find(string.lower(species), "assassin") then
 				local dist = (threat.Position - queenPos).Magnitude
-				if dist < nearestDist then
+				if dist <= 300 and dist < nearestDist then
 					nearest, nearestDist = threat, dist
 				end
 			end
@@ -2079,6 +2116,16 @@ local function tryAutoFarm()
 	local _, humanoid, root = getQueen()
 	if not humanoid or not root or humanoid.Health <= 0 then return end
 	local mob, dist = nearestNpcMob(root.Position)
+	if state.FarmTargetName and mob and mob.Name ~= state.FarmTargetName then
+		for _, threat in ipairs(collectThreats(root.Position)) do
+			if threat.Name == "NPC:" .. tostring(state.FarmTargetName)
+				and type(threat.Target) == "number" then
+				local d = (threat.Position - root.Position).Magnitude
+				if d <= 300 then mob, dist = threat, d end
+				break
+			end
+		end
+	end
 	if not mob then
 		state.FarmTargetName = nil
 		return
@@ -2099,7 +2146,7 @@ local function tryAutoFarm()
 	if os.clock() - state.LastFarmBite >= state.BiteInterval then
 		state.LastFarmBite = os.clock()
 		state.ScriptBiting = true
-		networkerEvent:FireServer("Bite", true, mob.Target, mob.Position)
+		pcall(function() networkerEvent:FireServer("Bite", true, mob.Target, mob.Position) end)
 		state.ScriptBiting = false
 	end
 end
@@ -2345,6 +2392,10 @@ table.insert(state.Connections, player.CharacterAdded:Connect(function()
 	cleanupQueen()
 	bindHealth()
 	refreshHp()
+	if not state.SpeedValue and not state.OriginalWalkSpeed then
+		local _, humanoid = getQueen()
+		if humanoid then state.OriginalWalkSpeed = humanoid.WalkSpeed end
+	end
 end))
 
 -- Titik aman otomatis dari Nest milik sendiri, kalau sudah dipasang
@@ -2362,4 +2413,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v35 siap.")
+addLog("Hub v36 siap.")
