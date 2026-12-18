@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v33 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v34 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -183,7 +183,7 @@ local state = {
 	Flee = false,
 	Sky = false,
 	AutoFarm = false,
-	StrikeDist = 6.0,
+	StrikeDist = 4.0,
 	BiteInterval = 0.12,
 	DodgeOnDamage = false,
 	SkipBoss = true,
@@ -226,6 +226,7 @@ local state = {
 	Noclip = false,
 	NoclipOriginals = {},
 	SpeedValue = nil,
+	OriginalWalkSpeed = nil,
 	SkyTargetY = nil,
 	SafePoint = nil,
 	LastFlee = 0,
@@ -600,6 +601,15 @@ minimizeButton.MouseButton1Click:Connect(function() setPanelVisible(false) end)
 closeButton.MouseButton1Click:Connect(function()
 	-- X: akhiri script sepenuhnya
 	state.Ended = true
+	state.Destroyed = true
+	state.TriggerTarget, state.TriggerName = nil, nil
+	local _, humanoid, root = getQueen()
+	if humanoid and state.OriginalWalkSpeed then
+		humanoid.WalkSpeed = state.OriginalWalkSpeed
+	end
+	if root then
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
 	for _, conn in ipairs(state.Connections) do
 		pcall(function() conn:Disconnect() end)
 	end
@@ -883,6 +893,8 @@ end
 
 -- Tab DNA Farm
 local farmTab = tabFrames["DNA Farm"]
+local autoFarmButton = makeButton(farmTab, "AutoFarmButton", "DNA AUTO-FARM: OFF")
+local skipBossButton = makeButton(farmTab, "SkipBossButton", "SKIP BOSS: ON")
 local autoBiteButton = makeButton(farmTab, "AutoBiteButton", "AUTOBITE DEKAT: OFF")
 local autoAttackButton = makeButton(farmTab, "AutoAttackButton", "AUTO ATTACK: OFF")
 local triggerButton = makeButton(farmTab, "TriggerButton", "TRIGGER ATTACK: ON")
@@ -1010,6 +1022,8 @@ local function refreshButtons()
 			end
 		end
 	end
+	paint(autoFarmButton, "DNA Auto-Farm", state.AutoFarm)
+	paint(skipBossButton, "Skip Boss", state.SkipBoss)
 	paint(autoBiteButton, "Auto Bite", state.AutoBite)
 	paint(autoAttackButton, "Auto Attack", state.AutoAttack)
 	paint(triggerButton, "Trigger Attack", state.TriggerAttack)
@@ -1044,16 +1058,29 @@ local function toggle(field, label)
 	refreshButtons()
 end
 
+autoFarmButton.MouseButton1Click:Connect(function() toggle("AutoFarm", "DNA AUTO-FARM") end)
+skipBossButton.MouseButton1Click:Connect(function() toggle("SkipBoss", "SKIP BOSS") end)
 autoBiteButton.MouseButton1Click:Connect(function() toggle("AutoBite", "AUTOBITE") end)
 autoAttackButton.MouseButton1Click:Connect(function() toggle("AutoAttack", "AUTO ATTACK") end)
 triggerButton.MouseButton1Click:Connect(function() toggle("TriggerAttack", "TRIGGER ATTACK") end)
 stopAll.MouseButton1Click:Connect(function()
+	state.AutoFarm = false
 	state.AutoBite = false
 	state.AutoAttack = false
+	state.TriggerAttack = false
+	state.TriggerTarget, state.TriggerName = nil, nil
 	state.EspQueen = false
 	state.EspNest = false
 	state.EspNpc = false
+	state.EspHp = false
 	state.Fly = false
+	if state.SpeedValue then
+		state.SpeedValue = nil
+		local _, humanoid = getQueen()
+		if humanoid and state.OriginalWalkSpeed then
+			humanoid.WalkSpeed = state.OriginalWalkSpeed
+		end
+	end
 	addLog("STOP ALL")
 	refreshButtons()
 end)
@@ -1145,7 +1172,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN33 + LOG ===")
+	add("=== Raise an Ant Colony SCAN34 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1234,7 +1261,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN33 ===")
+	add("=== END SCAN34 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1529,7 +1556,10 @@ local function tryDodge()
 end
 
 
--- AUTOBITE: gigit musuh terdekat memakai format CombatController
+-- AUTOBITE: gigit NPC terdekat memakai format CombatController.
+-- Sama seperti Auto Attack, queen/pasukan pemain tidak pernah
+-- diserang otomatis (netral/sekutu tidak punya tanda terbaca);
+-- pemain hanya diserang lewat Trigger Attack dari gigitan manual.
 local function tryAutoBite()
 	if not networkerEvent then return end
 	if os.clock() - state.LastAutoBite < 0.85 then return end
@@ -1542,16 +1572,21 @@ local function tryAutoBite()
 
 	local nearest, nearestDist = nil, math.huge
 	for _, threat in ipairs(collectThreats(queenPos)) do
-		local delta = queenPos - threat.Position
-		local flatDist = Vector3.new(delta.X, 0, delta.Z).Magnitude
-		if math.abs(delta.Y) < 8 and flatDist < nearestDist then
-			nearest, nearestDist = threat, flatDist
+		if type(threat.Target) == "number"
+			and string.match(threat.Name, "^NPC:") then
+			local delta = queenPos - threat.Position
+			local flatDist = Vector3.new(delta.X, 0, delta.Z).Magnitude
+			if math.abs(delta.Y) < 8 and flatDist < nearestDist then
+				nearest, nearestDist = threat, flatDist
+			end
 		end
 	end
 
 	if nearest and nearestDist < 9 and nearest.Target ~= nil then
 		state.LastAutoBite = os.clock()
+		state.ScriptBiting = true
 		networkerEvent:FireServer("Bite", true, nearest.Target, nearest.Position)
+		state.ScriptBiting = false
 		if shared.LogV3 then
 			addLog(("AUTOBITE %s target=%s jarak=%.1f"):format(
 				nearest.Name, tostring(nearest.Target), nearestDist))
@@ -1648,9 +1683,10 @@ do
 		mt.__namecall = newcclosure(function(self, ...)
 			local args = { ... }
 			if getnamecallmethod() == "FireServer"
+				and self == networkerEvent
 				and args[1] == "Bite" and args[3] ~= nil
 				and not state.ScriptBiting and state.TriggerAttack
-				and not state.Ended then
+				and not state.Ended and not state.Destroyed then
 				state.TriggerTarget = args[3]
 				state.TriggerName = tostring(args[3])
 				addLog("TRIGGER terkunci ke " .. state.TriggerName)
@@ -2038,76 +2074,27 @@ local function tryAutoFarm()
 	if not networkerEvent then return end
 	if os.clock() - state.LastFarmTick < 0.05 then return end
 	state.LastFarmTick = os.clock()
-
 	local _, humanoid, root = getQueen()
 	if not humanoid or not root or humanoid.Health <= 0 then return end
-	local queenPos = root.Position
-
-	-- Jalan normal dengan kecepatan farm, tanpa teleport/blink
-	humanoid.WalkSpeed = state.FarmSpeed
-
-	local mob, dist = nearestNpcMob(queenPos)
+	local mob, dist = nearestNpcMob(root.Position)
 	if not mob then
 		state.FarmTargetName = nil
-		state.FarmCycleStart = 0
-		humanoid:MoveTo(queenPos)
 		return
 	end
 	state.FarmTargetName = mob.Name
-	if state.FarmCycleStart == 0 then
-		state.FarmCycleStart = os.clock()
-	end
-
-	local function biteIfReady()
-		if os.clock() - state.LastFarmBite >= state.BiteInterval then
-			state.LastFarmBite = os.clock()
-			networkerEvent:FireServer("Bite", true, mob.Target, mob.Position)
-		end
-	end
-
-	-- Gerakan farm = jalan normal persis seperti pemain menekan
-	-- joystick: humanoid:Move(arah). Tidak ada CFrame, tidak ada
-	-- kecepatan fisika, tidak ada melayang, AutoRotate selalu
-	-- menyala. Inilah yang menghilangkan blink dan kamera
-	-- berputar ke belakang.
-	humanoid.AutoRotate = true
-	local toMob = mob.Position - queenPos
-	toMob = Vector3.new(toMob.X, 0, toMob.Z)
-	local flatDist = toMob.Magnitude
-	if flatDist > 0.1 then
-		local dir
-		if flatDist > state.StrikeDist + 1 then
-			-- Dekati mob dengan berjalan
-			dir = toMob.Unit
-		elseif flatDist < state.StrikeDist - 1 then
-			-- Mob menempel: mundur sambil menggigit
-			dir = -toMob.Unit
-		else
-			-- Di jarak strike: jalan memutar pelan mengelilingi mob
-			local tangent = Vector3.new(-toMob.Z, 0, toMob.X).Unit
-			local radial = toMob.Unit * (flatDist - state.StrikeDist) * 0.5
-			dir = tangent + radial
-			if dir.Magnitude > 0.1 then dir = dir.Unit end
-		end
-		humanoid:Move(dir, false)
-	else
-		humanoid:Move(Vector3.zero, false)
-	end
-	if dist <= state.StrikeDist + 4 then
-		biteIfReady()
-	end
-
-	-- Kalau nyangkut di batu/tanah saat jalan ke mob, lompat
-	if dist > state.StrikeDist + 3
-		and root.AssemblyLinearVelocity.Magnitude < 2 then
-		if state.FarmStuckSince == 0 then
-			state.FarmStuckSince = os.clock()
-		elseif os.clock() - state.FarmStuckSince > 0.6 then
-			humanoid.Jump = true
-			state.FarmStuckSince = os.clock()
-		end
-	else
-		state.FarmStuckSince = 0
+	-- Seperti awal: queen teleport mengorbit mob di Strike Dist
+	-- sambil menggigit terus (Bite Speed 0.12)
+	state.FarmAngle = state.FarmAngle + 0.35
+	local orbit = mob.Position + Vector3.new(
+		math.cos(state.FarmAngle) * state.StrikeDist, 1,
+		math.sin(state.FarmAngle) * state.StrikeDist)
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.CFrame = CFrame.lookAt(orbit, mob.Position)
+	if os.clock() - state.LastFarmBite >= state.BiteInterval then
+		state.LastFarmBite = os.clock()
+		state.ScriptBiting = true
+		networkerEvent:FireServer("Bite", true, mob.Target, mob.Position)
+		state.ScriptBiting = false
 	end
 end
 
@@ -2279,6 +2266,9 @@ table.insert(state.Connections, RunService.Heartbeat:Connect(function()
 	if state.AutoAttack then
 		tryAutoAttack()
 	end
+	if state.AutoFarm then
+		tryAutoFarm()
+	end
 	if state.AutoBite then
 		tryAutoBite()
 	end
@@ -2360,6 +2350,10 @@ end
 
 cleanupQueen()
 bindHealth()
+do
+	local _, humanoid = getQueen()
+	if humanoid then state.OriginalWalkSpeed = humanoid.WalkSpeed end
+end
 refreshHp()
 refreshButtons()
-addLog("Hub v33 siap.")
+addLog("Hub v34 siap.")
