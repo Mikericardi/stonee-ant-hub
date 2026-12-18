@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v40 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v41 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -1924,9 +1924,33 @@ local function refreshEsp()
 			if label then
 				label.Text = text
 			end
+			-- Kotak hitbox harus ikut toggle walau ESP NPC sudah
+			-- menyala duluan: buat kalau belum ada, hapus kalau
+			-- ESP HITBOX dimatikan tapi ESP NPC masih menyala.
+			local box = esp[3]
+			if info.Hitbox and not box then
+				local rootPart = model:FindFirstChild("Root")
+					or model:FindFirstChild("HumanoidRootPart")
+					or model.PrimaryPart
+				if rootPart then
+					box = Instance.new("BoxHandleAdornment")
+					box.Name = "StoneeHitbox"
+					box.Size = info.Hitbox
+					box.Color3 = Color3.fromRGB(255, 210, 60)
+					box.Transparency = 0.55
+					box.AlwaysOnTop = true
+					box.ZIndex = 5
+					box.Adornee = rootPart
+					box.Parent = gui
+					esp[3] = box
+				end
+			elseif not info.Hitbox and box then
+				box:Destroy()
+				esp[3] = nil
+				box = nil
+			end
 			-- Warna kotak: merah = queen di dalam hitbox (kena damage),
 			-- hijau = di luar hitbox tapi masih jarak gigit, kuning = jauh
-			local box = esp[3]
 			if box and info.Hitbox and pos then
 				local radius = math.max(info.Hitbox.X, info.Hitbox.Z) / 2
 				if dist <= radius + 1 then
@@ -2539,4 +2563,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v40 siap.")
+addLog("Hub v41 siap.")
