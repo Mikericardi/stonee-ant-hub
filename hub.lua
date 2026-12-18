@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v44 (keyless, UI Obsidian + atas Rayfield) by Stonee
+-- Raise an Ant Colony - Hub v45 (keyless, UI Obsidian + atas Rayfield) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -165,7 +165,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV44] " .. text)
+	print("[AntHubV45] " .. text)
 end
 
 local state = {
@@ -193,7 +193,7 @@ local state = {
 	Sky = false,
 	AutoFarm = false,
 	StrikeDist = 4.0,
-	BiteInterval = 0.12,
+	BiteInterval = 0.85, -- selaras cooldown gigitan queen (~0.8+0.05); spam 0.12 membuat server menolak gigitan farm & manual
 	DodgeOnDamage = false,
 	SkipBoss = true,
 	FarmAngle = 0,
@@ -203,6 +203,7 @@ local state = {
 	FarmSpeed = 16,
 	LastFarmTick = 0,
 	LastFarmBite = 0,
+	TeleportGen = 0,
 	FarmTargetName = nil,
 	AutoHatch = false,
 	PrimaryEgg = "Worker",
@@ -244,7 +245,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV44 = state
+env.StoneeAntHubV45 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -299,7 +300,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV44] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV45] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -354,29 +355,54 @@ end
 local function teleportTo(position, reason)
 	local character, _, root = getQueen()
 	if not root then return end
+	-- TP baru membatalkan TP bertahap yang sedang berjalan
+	state.TeleportGen = (state.TeleportGen or 0) + 1
+	local gen = state.TeleportGen
 	local rotation = root.CFrame - root.Position
-	local function place()
+	local function placeAt(pos)
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
 		if character and character.PivotTo then
-			character:PivotTo(CFrame.new(position) * rotation)
+			character:PivotTo(CFrame.new(pos) * rotation)
 		else
-			root.CFrame = CFrame.new(position) * rotation
+			root.CFrame = CFrame.new(pos) * rotation
 		end
 		root.AssemblyLinearVelocity = Vector3.zero
-	end
-	place()
-	-- Ulangi beberapa kali supaya server menerima posisi baru
-	-- (kalau cuma sekali, analog membuat queen balik ke tempat lama)
-	task.spawn(function()
-		for _ = 1, 4 do
-			task.wait(0.12)
-			place()
-			if networkerEvent then
-				pcall(function() networkerEvent:FireServer("Here", true) end)
-			end
+		if networkerEvent then
+			pcall(function() networkerEvent:FireServer("Here", true) end)
 		end
-	end)
+	end
+	local function settle()
+		-- Ulangi beberapa kali supaya server menerima posisi baru
+		-- (kalau cuma sekali, analog membuat queen balik ke tempat lama)
+		for _ = 1, 4 do
+			if state.TeleportGen ~= gen or state.Destroyed or state.Ended then return end
+			task.wait(0.12)
+			placeAt(position)
+		end
+	end
+	local start = root.Position
+	local dist = (position - start).Magnitude
+	if dist <= 90 then
+		placeAt(position)
+		task.spawn(settle)
+	else
+		-- Server menolak lompatan >~100 studs antar laporan "Here"
+		-- (queen TP lalu balik lagi). Jalan bertahap: hop <=75 studs,
+		-- jeda 0.28 dtk seirama laporan Here game (tiap 0.25 dtk).
+		local hops = math.ceil(dist / 75)
+		addLog(("TELEPORT %s jarak %.0f studs, %d hop bertahap"):format(reason, dist, hops))
+		task.spawn(function()
+			for i = 1, hops do
+				if state.TeleportGen ~= gen or state.Destroyed or state.Ended then return end
+				local pos = start:Lerp(position, i / hops)
+				placeAt(pos)
+				addLog(("TP hop %d/%d"):format(i, hops))
+				task.wait(0.28)
+			end
+			settle()
+		end)
+	end
 	addLog(("TELEPORT %s -> %s"):format(reason, tostring(position)))
 end
 
@@ -411,7 +437,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV44Gui"
+gui.Name = "StoneeAntHubV45Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -487,7 +513,7 @@ local function refreshHp()
 	end
 end
 
--- Panel hub v44: badan Obsidian (hitam pekat, sidebar status,
+-- Panel hub v45: badan Obsidian (hitam pekat, sidebar status,
 -- groupbox, checkbox) + atas Rayfield (title bar hitam, tombol
 -- ikon garis search/settings/minimise/close, tab pill berikon).
 -- Drag BENAR-BENAR bebas: tanpa clamp, panel boleh keluar layar.
@@ -895,7 +921,7 @@ local sidebarSettingsButton = sidebarRow("UI Settings", 94)
 -- headerCopyButton: tombol Copy Log di sidebar (handler di bawah)
 local headerCopyButton = sidebarRow("Copy Log", 124)
 
-local versionLabel = label(sidebar, "version: v44", UDim2.new(1, 0, 0, 16),
+local versionLabel = label(sidebar, "version: v45", UDim2.new(1, 0, 0, 16),
 	UDim2.new(0, 0, 1, -22), Enum.Font.Gotham, 11,
 	Color3.fromRGB(130, 130, 140), Enum.TextXAlignment.Center)
 -- Sembunyikan label versi kalau sidebar terlalu pendek (layar
@@ -1496,7 +1522,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN44 + LOG ===")
+	add("=== Raise an Ant Colony SCAN45 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1585,7 +1611,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN44 ===")
+	add("=== END SCAN45 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -2468,7 +2494,7 @@ local function tryBossMode()
 	-- Anti-damage: queen blink bergantian antara belakang-atas dan
 	-- bawah tanah di bawah boss tiap 0,12 dtk, lebih cepat dari tick
 	-- simulasi server (~11x/dtk), jadi gigitan boss sulit mengunci
-	-- posisi queen. Bite tetap dikirim tiap posisi.
+	-- posisi queen. Bite dikirim tiap 0.85 dtk (cooldown queen).
 	state.BossFlip = not state.BossFlip
 	local behind = Vector3.new(0, 18, 0)
 	if boss.Root then
@@ -2517,19 +2543,25 @@ local function tryAutoFarm()
 		return
 	end
 	state.FarmTargetName = mob.Name
-	-- Queen tetap di belakang mob (tidak mengorbit) sambil
-	-- menggigit terus (Bite Speed 0.12)
+	-- Queen tetap di belakang mob (tidak mengorbit), di luar tepi
+	-- hitbox mob (Radius + StrikeDist, dibatasi +5) supaya tidak
+	-- lengket masuk badan mob. Gigitan tiap 0.85 dtk selaras
+	-- cooldown queen; spam 0.12 membuat server menolak gigitan.
+	local radius = mob.Radius or 4.5
+	local offsetDist = radius + math.min(state.StrikeDist, 5)
 	local behind = Vector3.new(0, 1, 0)
 	if mob.Root then
 		local look = mob.Root.CFrame.LookVector
 		look = Vector3.new(look.X, 0, look.Z)
 		if look.Magnitude > 0.1 then
-			behind = -look.Unit * state.StrikeDist + Vector3.new(0, 1, 0)
+			behind = -look.Unit * offsetDist + Vector3.new(0, 1, 0)
 		end
 	end
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.CFrame = CFrame.lookAt(mob.Position + behind, mob.Position)
-	if os.clock() - state.LastFarmBite >= state.BiteInterval then
+	local queenDist = (root.Position - mob.Position).Magnitude
+	if queenDist <= radius + 7
+		and os.clock() - state.LastFarmBite >= state.BiteInterval then
 		state.LastFarmBite = os.clock()
 		state.ScriptBiting = true
 		pcall(function() networkerEvent:FireServer("Bite", true, mob.Target, mob.Position) end)
@@ -2801,4 +2833,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v44 siap.")
+addLog("Hub v45 siap.")
