@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v45 (keyless, UI Obsidian + atas Rayfield) by Stonee
+-- Raise an Ant Colony - Hub v46 (keyless, UI Obsidian + atas Rayfield) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45", "StoneeAntHubV46" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -165,7 +165,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV45] " .. text)
+	print("[AntHubV46] " .. text)
 end
 
 local state = {
@@ -217,6 +217,7 @@ local state = {
 	EspNpc = false,
 	EspHp = true,
 	EspHitbox = false,
+	LockPill = false, -- kunci posisi pill Show Stonee Hub
 	AutoFood = false,
 	EspFood = false,
 	ArmyOrders = false,
@@ -245,7 +246,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV45 = state
+env.StoneeAntHubV46 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -300,7 +301,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV45] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV46] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -437,7 +438,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV45Gui"
+gui.Name = "StoneeAntHubV46Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -513,7 +514,7 @@ local function refreshHp()
 	end
 end
 
--- Panel hub v45: badan Obsidian (hitam pekat, sidebar status,
+-- Panel hub v46: badan Obsidian (hitam pekat, sidebar status,
 -- groupbox, checkbox) + atas Rayfield (title bar hitam, tombol
 -- ikon garis search/settings/minimise/close, tab pill berikon).
 -- Drag BENAR-BENAR bebas: tanpa clamp, panel boleh keluar layar.
@@ -681,7 +682,18 @@ showPill.Text = "Show Stonee Hub"
 showPill.Visible = false
 showPill.Parent = gui
 corner(showPill, 18)
-stroke(showPill, PURPLE, 1.5)
+local showPillStroke = stroke(showPill, PURPLE, 1.5)
+-- Indikator terkunci: stroke pill jadi amber lebih tebal
+-- (teks pill tidak berubah)
+local function paintLockPill()
+	if state.LockPill then
+		showPillStroke.Color = Color3.fromRGB(255, 200, 80)
+		showPillStroke.Thickness = 2.5
+	else
+		showPillStroke.Color = PURPLE
+		showPillStroke.Thickness = 1.5
+	end
+end
 
 local function setPanelVisible(visible)
 	panel.Visible = visible
@@ -718,7 +730,7 @@ end)
 
 -- Drag bebas total (panel dari title bar, pill Show dari pill-nya).
 -- Tidak ada clamp sama sekali: boleh keluar layar sebagian/penuh.
-local function makeFreeDraggable(handle, target, onTap)
+local function makeFreeDraggable(handle, target, onTap, lockCheck)
 	local dragging, moved, dragStart, startPos = false, false, nil, nil
 	handle.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1
@@ -730,6 +742,8 @@ local function makeFreeDraggable(handle, target, onTap)
 	end)
 	table.insert(state.Connections, UserInputService.InputChanged:Connect(function(input)
 		if not dragging then return end
+		-- Terkunci: tidak bisa digeser sama sekali, ketuk tetap jalan
+		if lockCheck and lockCheck() then return end
 		if input.UserInputType ~= Enum.UserInputType.MouseMovement
 			and input.UserInputType ~= Enum.UserInputType.Touch then return end
 		local delta = input.Position - dragStart
@@ -759,7 +773,8 @@ local function makeFreeDraggable(handle, target, onTap)
 	end))
 end
 makeFreeDraggable(titleBar, panel)
-makeFreeDraggable(showPill, showPill, function() setPanelVisible(true) end)
+makeFreeDraggable(showPill, showPill, function() setPanelVisible(true) end,
+	function() return state.LockPill end)
 
 -- Tab pill berikon Rayfield (satu-satunya navigasi)
 local tabNames = { "Farming", "Nest", "ESP", "Movement" }
@@ -921,7 +936,7 @@ local sidebarSettingsButton = sidebarRow("UI Settings", 94)
 -- headerCopyButton: tombol Copy Log di sidebar (handler di bawah)
 local headerCopyButton = sidebarRow("Copy Log", 124)
 
-local versionLabel = label(sidebar, "version: v45", UDim2.new(1, 0, 0, 16),
+local versionLabel = label(sidebar, "version: v46", UDim2.new(1, 0, 0, 16),
 	UDim2.new(0, 0, 1, -22), Enum.Font.Gotham, 11,
 	Color3.fromRGB(130, 130, 140), Enum.TextXAlignment.Center)
 -- Sembunyikan label versi kalau sidebar terlalu pendek (layar
@@ -931,6 +946,61 @@ local function refreshVersionLabel(searchOpen)
 	versionLabel.Visible = bodyHeight >= 185
 end
 refreshVersionLabel(false)
+
+-- Resize grip pojok kanan bawah: tarik untuk memperlebar/
+-- memperbesar/memperkecil panel. Posisi panel tidak di-clamp,
+-- hanya ukuran dibatasi agar layout tidak rusak.
+local resizeGrip = Instance.new("TextButton")
+resizeGrip.Name = "ResizeGrip"
+resizeGrip.Size = UDim2.new(0, 24, 0, 24)
+resizeGrip.AnchorPoint = Vector2.new(1, 1)
+resizeGrip.Position = UDim2.new(1, -2, 1, -2)
+resizeGrip.BackgroundTransparency = 1
+resizeGrip.Text = ""
+resizeGrip.AutoButtonColor = false
+resizeGrip.ZIndex = 10
+resizeGrip.Parent = panel
+for i, len in ipairs({ 14, 9 }) do
+	local line = Instance.new("Frame")
+	line.Size = UDim2.new(0, len, 0, 2)
+	line.AnchorPoint = Vector2.new(0.5, 0.5)
+	line.Position = UDim2.new(1, -6 - (i - 1) * 5, 1, -6 - (i - 1) * 5)
+	line.Rotation = -45
+	line.BackgroundColor3 = Color3.fromRGB(150, 150, 165)
+	line.BorderSizePixel = 0
+	line.ZIndex = 10
+	line.Parent = resizeGrip
+	corner(line, 1)
+end
+do
+	local resizing, resizeStart, startSize = false, nil, nil
+	resizeGrip.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			resizing = true
+			resizeStart = input.Position
+			startSize = panel.Size
+		end
+	end)
+	table.insert(state.Connections, UserInputService.InputChanged:Connect(function(input)
+		if not resizing then return end
+		if input.UserInputType ~= Enum.UserInputType.MouseMovement
+			and input.UserInputType ~= Enum.UserInputType.Touch then return end
+		local delta = input.Position - resizeStart
+		local width = math.clamp(startSize.X.Offset + delta.X, 460, 900)
+		local height = math.clamp(startSize.Y.Offset + delta.Y, 280, 640)
+		panel.Size = UDim2.new(0, width, 0, height)
+		refreshVersionLabel(searchBar.Visible)
+	end))
+	table.insert(state.Connections, UserInputService.InputEnded:Connect(function(input)
+		if resizing and (input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch) then
+			resizing = false
+			addLog(("Panel %dx%d"):format(
+				panel.Size.X.Offset, panel.Size.Y.Offset))
+		end
+	end))
+end
 
 -- Konten tab (termasuk Settings tersembunyi dari ikon settings)
 local contentArea = Instance.new("Frame")
@@ -1239,10 +1309,13 @@ local settingsGroup = makeGroup(tabFrames.Settings, "UI Settings")
 local settingsEspHpButton = makeToggle(settingsGroup, "Settings",
 	"SettingsEspHpButton", "ESP HP (HUD kanan atas)",
 	function() return state.EspHp end)
+local lockPillButton = makeToggle(settingsGroup, "Settings",
+	"LockPillButton", "Lock Posisi Button",
+	function() return state.LockPill end)
 local settingsCopyButton = makeAction(settingsGroup, "SettingsCopyButton",
 	"COPY LOG", false)
 local settingsNote = label(settingsGroup,
-	"Panel bisa digeser bebas dari title bar, termasuk keluar layar. Minimize jadi pill Show Stonee Hub.",
+	"Panel bisa digeser bebas dari title bar, termasuk keluar layar, dan diubah ukurannya dari pojok kanan bawah. Minimize jadi pill Show Stonee Hub; Lock Posisi Button mengunci pill itu.",
 	UDim2.new(1, 0, 0, 32), UDim2.new(0, 0, 0, 0),
 	Enum.Font.Gotham, 11, TEXT_OFF)
 settingsNote.LayoutOrder = nextOrder(settingsGroup)
@@ -1305,6 +1378,7 @@ local function refreshButtons()
 		state.FlyDown = false
 	end
 	paintStrike()
+	paintLockPill()
 end
 
 local function toggle(field, labelText)
@@ -1395,6 +1469,10 @@ espNestButton.MouseButton1Click:Connect(function() toggle("EspNest", "ESP NEST")
 espNpcButton.MouseButton1Click:Connect(function() toggle("EspNpc", "ESP NPC") end)
 espHpButton.MouseButton1Click:Connect(function() toggle("EspHp", "ESP HP") end)
 settingsEspHpButton.MouseButton1Click:Connect(function() toggle("EspHp", "ESP HP") end)
+lockPillButton.MouseButton1Click:Connect(function()
+	toggle("LockPill", "LOCK POSISI BUTTON")
+	paintLockPill()
+end)
 espHitboxButton.MouseButton1Click:Connect(function() toggle("EspHitbox", "ESP HITBOX") end)
 
 speedMinus.MouseButton1Click:Connect(function()
@@ -1522,7 +1600,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN45 + LOG ===")
+	add("=== Raise an Ant Colony SCAN46 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1611,7 +1689,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN45 ===")
+	add("=== END SCAN46 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -2833,4 +2911,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v45 siap.")
+addLog("Hub v46 siap.")
