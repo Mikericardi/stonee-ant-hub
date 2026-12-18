@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v38 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v39 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -1210,7 +1210,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN38 + LOG ===")
+	add("=== Raise an Ant Colony SCAN39 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1299,7 +1299,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN38 ===")
+	add("=== END SCAN39 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -2162,6 +2162,11 @@ local function tryBossMode()
 		end
 	end
 	if not boss then return end
+	-- Anti-damage: queen blink bergantian antara belakang-atas dan
+	-- bawah tanah di bawah boss tiap 0,12 dtk, lebih cepat dari tick
+	-- simulasi server (~11x/dtk), jadi gigitan boss sulit mengunci
+	-- posisi queen. Bite tetap dikirim tiap posisi.
+	state.BossFlip = not state.BossFlip
 	local behind = Vector3.new(0, 18, 0)
 	if boss.Root then
 		local look = boss.Root.CFrame.LookVector
@@ -2170,8 +2175,10 @@ local function tryBossMode()
 			behind = -look.Unit * 14 + Vector3.new(0, 18, 0)
 		end
 	end
+	local spot = state.BossFlip and (boss.Position + behind)
+		or (boss.Position + Vector3.new(0, -14, 0))
 	root.AssemblyLinearVelocity = Vector3.zero
-	root.CFrame = CFrame.lookAt(boss.Position + behind, boss.Position)
+	root.CFrame = CFrame.lookAt(spot, boss.Position)
 	if os.clock() - state.LastBossBite >= state.BiteInterval then
 		state.LastBossBite = os.clock()
 		state.ScriptBiting = true
@@ -2491,4 +2498,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v38 siap.")
+addLog("Hub v39 siap.")
