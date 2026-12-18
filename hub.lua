@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v42 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v43 (keyless, UI Obsidian + atas Rayfield) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -71,7 +71,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -165,7 +165,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV27] " .. text)
+	print("[AntHubV43] " .. text)
 end
 
 local state = {
@@ -244,7 +244,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV27 = state
+env.StoneeAntHubV43 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -299,7 +299,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV27] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV43] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -411,7 +411,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV27Gui"
+gui.Name = "StoneeAntHubV43Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -461,6 +461,7 @@ hpText.TextSize = 11
 hpText.Text = "HP ?"
 hpText.Parent = hpFrame
 
+local sidebarHpFill, sidebarHpText, statusDot, statusText, nestHpLabel
 local function refreshHp()
 	local _, humanoid = getQueen()
 	if not humanoid then
@@ -474,144 +475,194 @@ local function refreshHp()
 		or Color3.fromRGB(220, 60, 60)
 	hpText.Text = ("HP %d/%d"):format(
 		math.floor(humanoid.Health), math.floor(humanoid.MaxHealth))
+	if sidebarHpFill then
+		sidebarHpFill.Size = UDim2.new(ratio, 0, 1, 0)
+		sidebarHpFill.BackgroundColor3 = hpFill.BackgroundColor3
+		sidebarHpText.Text = ("%d/%d"):format(
+			math.floor(humanoid.Health), math.floor(humanoid.MaxHealth))
+	end
+	if nestHpLabel then
+		nestHpLabel.Text = ("Queen HP %d/%d"):format(
+			math.floor(humanoid.Health), math.floor(humanoid.MaxHealth))
+	end
 end
 
--- Panel hub 4 tab gaya video: gelap ungu, toggle hijau
-local PURPLE = Color3.fromRGB(232, 163, 61) -- amber aksen tunggal
-local GREEN = Color3.fromRGB(210, 210, 215)
-local OFF_BG = Color3.fromRGB(30, 28, 25)
+-- Panel hub v43: badan Obsidian (hitam pekat, sidebar status,
+-- groupbox, checkbox) + atas Rayfield (title bar hitam, tombol
+-- ikon garis search/settings/minimise/close, tab pill berikon).
+-- Drag BENAR-BENAR bebas: tanpa clamp, panel boleh keluar layar.
+local PURPLE = Color3.fromRGB(139, 92, 246)
+local OBSIDIAN = Color3.fromRGB(13, 13, 15)
+local OBSIDIAN_PANEL = Color3.fromRGB(16, 16, 19)
+local OBSIDIAN_SIDE = Color3.fromRGB(18, 18, 21)
+local TEXT_ON = Color3.fromRGB(238, 238, 242)
+local TEXT_OFF = Color3.fromRGB(165, 165, 175)
+local STROKE_FAINT = Color3.fromRGB(52, 52, 58)
+
+local function corner(parent, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+	return c
+end
+
+local function stroke(parent, color, thickness, transparency)
+	local s = Instance.new("UIStroke")
+	s.Color = color or STROKE_FAINT
+	s.Thickness = thickness or 1
+	s.Transparency = transparency or 0
+	s.Parent = parent
+	return s
+end
+
+local function label(parent, text, size, pos, font, textSize, color, align)
+	local l = Instance.new("TextLabel")
+	l.Size = size
+	l.Position = pos
+	l.BackgroundTransparency = 1
+	l.Font = font or Enum.Font.Gotham
+	l.TextSize = textSize or 13
+	l.TextColor3 = color or TEXT_ON
+	l.TextXAlignment = align or Enum.TextXAlignment.Left
+	l.Text = text
+	l.Parent = parent
+	return l
+end
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
-panel.Size = UDim2.new(0, 240, 0, 400)
-panel.Position = UDim2.new(0, 8, 0, 62)
-panel.BackgroundColor3 = Color3.fromRGB(20, 19, 17)
-panel.BackgroundTransparency = 0.05
+panel.BackgroundColor3 = OBSIDIAN
+panel.BackgroundTransparency = 0
 panel.BorderSizePixel = 0
 panel.Parent = gui
+corner(panel, 10)
+stroke(panel, STROKE_FAINT, 1, 0.25)
 
-local panelCorner = Instance.new("UICorner")
-panelCorner.CornerRadius = UDim.new(0, 8)
-panelCorner.Parent = panel
+-- Ukuran awal saja yang disesuaikan layar (tidak kegedean,
+-- tidak keluar layar saat pertama muncul). Sesudah itu drag
+-- bebas total tanpa penghalang, termasuk keluar layar.
+do
+	local camera = workspace.CurrentCamera
+	local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
+	local width = math.min(560, viewport.X * 0.62)
+	local height = math.min(340, viewport.Y * 0.78)
+	panel.Size = UDim2.new(0, width, 0, height)
+	panel.Position = UDim2.new(0,
+		math.max(0, (viewport.X - width) / 2), 0,
+		math.max(8, (viewport.Y - height) / 2))
+end
 
-local panelStroke = Instance.new("UIStroke")
-panelStroke.Color = PURPLE
-panelStroke.Thickness = 1
-panelStroke.Color = Color3.fromRGB(62, 57, 50)
-panelStroke.Parent = panel
+-- Title bar Rayfield: judul kiri, 4 tombol ikon garis kanan
+local titleBar = Instance.new("Frame")
+titleBar.Name = "TitleBar"
+titleBar.Size = UDim2.new(1, 0, 0, 42)
+titleBar.BackgroundTransparency = 1
+titleBar.Parent = panel
 
--- Pegangan geser di paling atas panel: seret dari sini ke mana saja
-local dragHandle = Instance.new("TextLabel")
-dragHandle.Name = "DragHandle"
-dragHandle.Size = UDim2.new(1, 0, 0, 46)
-dragHandle.Position = UDim2.new(0, 0, 0, 0)
-dragHandle.BackgroundColor3 = Color3.fromRGB(26, 24, 21)
-dragHandle.BackgroundTransparency = 0
-dragHandle.TextColor3 = Color3.fromRGB(242, 246, 250)
-dragHandle.Font = Enum.Font.GothamBold
-dragHandle.TextXAlignment = Enum.TextXAlignment.Left
-dragHandle.TextSize = 15
-dragHandle.Text = "   STONEE HUB"
-dragHandle.Parent = panel
-local dragCorner = Instance.new("UICorner")
-dragCorner.CornerRadius = UDim.new(0, 8)
-dragCorner.Parent = dragHandle
+label(titleBar, "Stonee Hub", UDim2.new(0, 200, 1, 0),
+	UDim2.new(0, 16, 0, 0), Enum.Font.GothamBold, 16,
+	Color3.fromRGB(250, 248, 255))
 
-local title = Instance.new("TextLabel")
-title.Name = "Title"
-title.Size = UDim2.new(1, -140, 0, 30)
-title.Position = UDim2.new(0, 12, 0, 24)
-title.BackgroundTransparency = 1
-title.TextColor3 = Color3.fromRGB(255, 255, 255)
-title.Font = Enum.Font.GothamBlack
-title.TextSize = 16
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Text = ""
-title.Parent = panel
+local divider = Instance.new("Frame")
+divider.Size = UDim2.new(1, -32, 0, 1)
+divider.Position = UDim2.new(0, 16, 0, 42)
+divider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+divider.BackgroundTransparency = 0.88
+divider.BorderSizePixel = 0
+divider.Parent = panel
 
-local subtitle = Instance.new("TextLabel")
-subtitle.Name = "Subtitle"
-subtitle.Size = UDim2.new(1, -140, 0, 16)
-subtitle.Position = UDim2.new(0, 12, 0, 52)
-subtitle.BackgroundTransparency = 1
-subtitle.TextColor3 = Color3.fromRGB(150, 150, 155)
-subtitle.Font = Enum.Font.Gotham
-subtitle.TextSize = 11
-subtitle.TextXAlignment = Enum.TextXAlignment.Left
-subtitle.Text = ""
-subtitle.Parent = panel
-
-local function headerButton(name, text, xOffset, color)
+local ICON_COLOR = Color3.fromRGB(215, 215, 225)
+local function iconButton(name, xOffset)
 	local button = Instance.new("TextButton")
 	button.Name = name
-	button.Size = UDim2.new(0, 34, 0, 34)
-	button.Position = UDim2.new(1, xOffset, 0, 6)
-	button.BackgroundColor3 = color
-	button.TextColor3 = Color3.fromRGB(255, 255, 255)
-	button.Font = Enum.Font.GothamBold
-	button.TextSize = 15
-	button.Text = text
-	button.Parent = panel
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 6)
-	corner.Parent = button
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(72, 66, 57)
-	stroke.Thickness = 1
-	stroke.Parent = button
+	button.Size = UDim2.new(0, 36, 0, 36)
+	button.Position = UDim2.new(1, xOffset, 0, 3)
+	button.BackgroundTransparency = 1
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.Parent = titleBar
 	return button
 end
 
-local headerCopyButton = headerButton("HeaderCopy", "COPY", -130, Color3.fromRGB(38, 35, 31))
-headerCopyButton.Size = UDim2.new(0, 48, 0, 34)
-headerCopyButton.TextSize = 11
-local minimizeButton = headerButton("Minimize", "—", -76, Color3.fromRGB(38, 35, 31))
-local closeButton = headerButton("Close", "✕", -42, Color3.fromRGB(122, 36, 32))
-
--- Tombol melayang untuk membuka menu lagi
-local floatButton = Instance.new("TextButton")
-floatButton.Name = "FloatOpen"
-floatButton.Size = UDim2.new(0, 54, 0, 54)
-floatButton.Position = UDim2.new(0, 12, 0.5, -27)
-floatButton.BackgroundColor3 = Color3.fromRGB(20, 19, 17)
-floatButton.TextColor3 = PURPLE
-floatButton.Font = Enum.Font.GothamBlack
-floatButton.TextSize = 14
-floatButton.Text = "ANT"
-floatButton.Visible = false
-floatButton.Parent = gui
-local floatCorner = Instance.new("UICorner")
-floatCorner.CornerRadius = UDim.new(0, 27)
-floatCorner.Parent = floatButton
-local floatStroke = Instance.new("UIStroke")
-floatStroke.Color = PURPLE
-floatStroke.Thickness = 1.5
-floatStroke.Parent = floatButton
-
--- Panel menyesuaikan layar HP: tidak keluar atas/bawah layar,
--- header selalu di bawah topbar Roblox supaya bisa digeser
-local function fitPanel()
-	local camera = workspace.CurrentCamera
-	if not camera then return end
-	local viewport = camera.ViewportSize
-	local width = math.clamp(viewport.X * 0.42, 340, 520)
-	local height = math.clamp(viewport.Y * 0.72, 280, 430)
-	panel.Size = UDim2.new(0, width, 0, height)
-	local x = math.clamp(panel.Position.X.Offset, 0, math.max(0, viewport.X - width))
-	local y = math.clamp(panel.Position.Y.Offset, 0, math.max(0, viewport.Y - height))
-	panel.Position = UDim2.new(0, x, 0, y)
+local function iconLine(parent, size, pos, rotation)
+	local line = Instance.new("Frame")
+	line.Size = size
+	line.Position = pos
+	line.AnchorPoint = Vector2.new(0.5, 0.5)
+	line.Rotation = rotation or 0
+	line.BackgroundColor3 = ICON_COLOR
+	line.BorderSizePixel = 0
+	line.Parent = parent
+	corner(line, 2)
+	return line
 end
-fitPanel()
-if workspace.CurrentCamera then
-	table.insert(state.Connections,
-		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitPanel))
+
+-- search: lingkaran + gagang miring
+local searchButton = iconButton("SearchButton", -152)
+do
+	local ring = Instance.new("Frame")
+	ring.Size = UDim2.new(0, 15, 0, 15)
+	ring.Position = UDim2.new(0.5, -3, 0.5, -3)
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.BackgroundTransparency = 1
+	ring.Parent = searchButton
+	corner(ring, 8)
+	stroke(ring, ICON_COLOR, 2)
+	iconLine(searchButton, UDim2.new(0, 9, 0, 3),
+		UDim2.new(0.5, 7, 0.5, 7), 45)
 end
+
+-- settings: tiga garis vertikal + knob
+local settingsButton = iconButton("SettingsButton", -114)
+for i, off in ipairs({ -8, 0, 8 }) do
+	iconLine(settingsButton, UDim2.new(0, 3, 0, 20),
+		UDim2.new(0.5, off, 0.5, 0))
+	local knob = Instance.new("Frame")
+	knob.Size = UDim2.new(0, 9, 0, 9)
+	knob.Position = UDim2.new(0.5, off, 0.5, -6 + (i - 1) * 6)
+	knob.AnchorPoint = Vector2.new(0.5, 0.5)
+	knob.BackgroundColor3 = OBSIDIAN
+	knob.BorderSizePixel = 0
+	knob.Parent = settingsButton
+	corner(knob, 5)
+	stroke(knob, ICON_COLOR, 2)
+end
+
+-- minimise: satu garis
+local minimizeButton = iconButton("Minimize", -76)
+iconLine(minimizeButton, UDim2.new(0, 16, 0, 3),
+	UDim2.new(0.5, 0, 0.5, 0))
+
+-- close: silang
+local closeButton = iconButton("Close", -40)
+iconLine(closeButton, UDim2.new(0, 18, 0, 3),
+	UDim2.new(0.5, 0, 0.5, 0), 45)
+iconLine(closeButton, UDim2.new(0, 18, 0, 3),
+	UDim2.new(0.5, 0, 0.5, 0), -45)
+
+-- Pill "Show Stonee Hub" ala Rayfield saat minimize
+-- (pengganti tombol bulat ANT), bisa digeser bebas juga
+local showPill = Instance.new("TextButton")
+showPill.Name = "ShowStoneeHub"
+showPill.Size = UDim2.new(0, 154, 0, 36)
+showPill.AnchorPoint = Vector2.new(0.5, 0)
+showPill.Position = UDim2.new(0.5, 0, 0, 10)
+showPill.BackgroundColor3 = OBSIDIAN
+showPill.TextColor3 = Color3.fromRGB(250, 248, 255)
+showPill.Font = Enum.Font.GothamBold
+showPill.TextSize = 13
+showPill.Text = "Show Stonee Hub"
+showPill.Visible = false
+showPill.Parent = gui
+corner(showPill, 18)
+stroke(showPill, PURPLE, 1.5)
 
 local function setPanelVisible(visible)
 	panel.Visible = visible
-	floatButton.Visible = not visible
+	showPill.Visible = not visible
 end
 minimizeButton.MouseButton1Click:Connect(function() setPanelVisible(false) end)
+
 closeButton.MouseButton1Click:Connect(function()
 	-- X: akhiri script sepenuhnya
 	state.Ended = true
@@ -638,116 +689,227 @@ closeButton.MouseButton1Click:Connect(function()
 	state.EspObjects = {}
 	pcall(function() gui:Destroy() end)
 end)
-do
-	local dragging, moved, dragStartPos, startOffset = false, false, nil, nil
-	floatButton.InputBegan:Connect(function(input)
+
+-- Drag bebas total (panel dari title bar, pill Show dari pill-nya).
+-- Tidak ada clamp sama sekali: boleh keluar layar sebagian/penuh.
+local function makeFreeDraggable(handle, target, onTap)
+	local dragging, moved, dragStart, startPos = false, false, nil, nil
+	handle.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1
 			or input.UserInputType == Enum.UserInputType.Touch then
 			dragging, moved = true, false
-			dragStartPos = input.Position
-			startOffset = floatButton.Position
+			dragStart = input.Position
+			startPos = target.Position
 		end
 	end)
 	table.insert(state.Connections, UserInputService.InputChanged:Connect(function(input)
 		if not dragging then return end
 		if input.UserInputType ~= Enum.UserInputType.MouseMovement
 			and input.UserInputType ~= Enum.UserInputType.Touch then return end
-		local delta = input.Position - dragStartPos
+		local delta = input.Position - dragStart
 		if delta.Magnitude > 6 then moved = true end
 		if moved then
-			local camera = workspace.CurrentCamera
-			local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
-			local x = math.clamp(startOffset.X.Offset + delta.X, 0, viewport.X - 54)
-			local y = math.clamp(startOffset.Y.Offset + delta.Y, 0, viewport.Y - 54)
-			floatButton.Position = UDim2.new(0, x, 0, y)
+			-- anchor pill di tengah: konversi ke offset absolut sekali
+			if target.AnchorPoint.X ~= 0 or target.AnchorPoint.Y ~= 0 then
+				local abs = target.AbsolutePosition
+				target.AnchorPoint = Vector2.new(0, 0)
+				target.Position = UDim2.new(0, abs.X, 0, abs.Y)
+				startPos = target.Position
+				dragStart = input.Position
+				delta = Vector3.zero
+			end
+			target.Position = UDim2.new(0,
+				startPos.X.Offset + delta.X, 0,
+				startPos.Y.Offset + delta.Y)
 		end
 	end))
 	table.insert(state.Connections, UserInputService.InputEnded:Connect(function(input)
 		if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1
 			or input.UserInputType == Enum.UserInputType.Touch) then
 			dragging = false
-			if not moved then setPanelVisible(true) end
+			if not moved and onTap then onTap() end
 		end
 	end))
 end
+makeFreeDraggable(titleBar, panel)
+makeFreeDraggable(showPill, showPill, function() setPanelVisible(true) end)
 
-local resizeGrip = Instance.new("TextLabel")
-resizeGrip.Name = "ResizeGrip"
-resizeGrip.Size = UDim2.new(0, 34, 0, 34)
-resizeGrip.Position = UDim2.new(1, -34, 1, -34)
-resizeGrip.BackgroundTransparency = 1
-resizeGrip.TextColor3 = Color3.fromRGB(190, 190, 195)
-resizeGrip.Font = Enum.Font.GothamBold
-resizeGrip.TextSize = 18
-resizeGrip.Text = "◢"
-resizeGrip.ZIndex = 5
-resizeGrip.Parent = panel
-
--- Pill status di tengah atas, di bawah bar HP
-local statusPill = Instance.new("Frame")
-statusPill.Name = "StatusPill"
-statusPill.Size = UDim2.new(0, 300, 0, 26)
-statusPill.Position = UDim2.new(0.5, -150, 0, 92)
-statusPill.BackgroundColor3 = Color3.fromRGB(10, 10, 16)
-statusPill.BackgroundTransparency = 0.2
-statusPill.BorderSizePixel = 0
-statusPill.Visible = false
-statusPill.Parent = gui
-local statusCorner = Instance.new("UICorner")
-statusCorner.CornerRadius = UDim.new(0, 14)
-statusCorner.Parent = statusPill
-
-local statusDot = Instance.new("Frame")
-statusDot.Name = "Dot"
-statusDot.Size = UDim2.new(0, 10, 0, 10)
-statusDot.Position = UDim2.new(0, 10, 0.5, -5)
-statusDot.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
-statusDot.BorderSizePixel = 0
-statusDot.Parent = statusPill
-local dotCorner = Instance.new("UICorner")
-dotCorner.CornerRadius = UDim.new(0, 5)
-dotCorner.Parent = statusDot
-
-local statusText = Instance.new("TextLabel")
-statusText.Name = "Text"
-statusText.Size = UDim2.new(1, -30, 1, 0)
-statusText.Position = UDim2.new(0, 26, 0, 0)
-statusText.BackgroundTransparency = 1
-statusText.TextColor3 = Color3.fromRGB(255, 255, 255)
-statusText.Font = Enum.Font.GothamBold
-statusText.TextSize = 12
-statusText.TextXAlignment = Enum.TextXAlignment.Left
-statusText.Text = "DNA FARM: OFF"
-statusText.Parent = statusPill
-
--- Tab bar
-local tabNames = { "DNA Farm", "Nest & Eggs", "War Defense", "Speed" }
+-- Tab pill berikon Rayfield (satu-satunya navigasi)
+local tabNames = { "Farming", "Nest", "ESP", "Movement" }
+local tabWidths = { Farming = 112, Nest = 82, ESP = 74, Movement = 122 }
 local tabButtons = {}
 local tabFrames = {}
-local activeTab = "DNA Farm"
+local activeTab = "Farming"
 
-for i, tabName in ipairs(tabNames) do
+local tabRow = Instance.new("Frame")
+tabRow.Name = "TabRow"
+tabRow.Size = UDim2.new(1, -24, 0, 32)
+tabRow.Position = UDim2.new(0, 12, 0, 50)
+tabRow.BackgroundTransparency = 1
+tabRow.Parent = panel
+
+local tabX = 0
+for _, tabName in ipairs(tabNames) do
+	local width = tabWidths[tabName]
 	local button = Instance.new("TextButton")
 	button.Name = "Tab_" .. tabName
-	button.Size = UDim2.new(0.25, -10, 0, 30)
-	button.Position = UDim2.new((i - 1) * 0.25, 8, 0, 54)
-	button.BackgroundColor3 = Color3.fromRGB(20, 19, 17)
-	button.TextColor3 = Color3.fromRGB(220, 220, 235)
-	button.Font = Enum.Font.GothamBold
-	button.TextSize = 11
-	button.Text = ({ ["DNA Farm"] = "Farming", ["Nest & Eggs"] = "Nest",
-		["War Defense"] = "ESP", ["Speed"] = "Movement" })[tabName] or tabName
-	button.TextSize = 11
-	button.Parent = panel
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
-	corner.Parent = button
-	tabButtons[tabName] = button
+	button.Size = UDim2.new(0, width, 0, 32)
+	button.Position = UDim2.new(0, tabX, 0, 0)
+	button.BackgroundColor3 = Color3.fromRGB(38, 38, 42)
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.Parent = tabRow
+	corner(button, 16)
 
+	local ring = Instance.new("Frame")
+	ring.Name = "TabIcon"
+	ring.Size = UDim2.new(0, 15, 0, 15)
+	ring.Position = UDim2.new(0, 14, 0.5, 0)
+	ring.AnchorPoint = Vector2.new(0, 0.5)
+	ring.BackgroundTransparency = 1
+	ring.Parent = button
+	corner(ring, 8)
+	local ringStroke = stroke(ring, TEXT_ON, 2)
+	local dot = Instance.new("Frame")
+	dot.Size = UDim2.new(0, 5, 0, 5)
+	dot.Position = UDim2.new(0.5, 0, 0.5, 0)
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.BackgroundColor3 = TEXT_ON
+	dot.BorderSizePixel = 0
+	dot.Parent = ring
+	corner(dot, 3)
+
+	local text = label(button, tabName, UDim2.new(1, -38, 1, 0),
+		UDim2.new(0, 38, 0, 0), Enum.Font.GothamBold, 13, TEXT_ON)
+	text.Name = "TabText"
+
+	tabButtons[tabName] = { Button = button, Text = text,
+		RingStroke = ringStroke, Dot = dot }
+	tabX += width + 10
+end
+
+-- Kolom cari fitur (tombol search Rayfield)
+local searchBar = Instance.new("Frame")
+searchBar.Name = "SearchBar"
+searchBar.Size = UDim2.new(1, -24, 0, 32)
+searchBar.Position = UDim2.new(0, 12, 0, 88)
+searchBar.BackgroundColor3 = OBSIDIAN_PANEL
+searchBar.BorderSizePixel = 0
+searchBar.Visible = false
+searchBar.Parent = panel
+corner(searchBar, 8)
+stroke(searchBar, STROKE_FAINT, 1, 0.3)
+
+local searchBox = Instance.new("TextBox")
+searchBox.Name = "SearchBox"
+searchBox.Size = UDim2.new(1, -20, 1, 0)
+searchBox.Position = UDim2.new(0, 10, 0, 0)
+searchBox.BackgroundTransparency = 1
+searchBox.Font = Enum.Font.Gotham
+searchBox.TextSize = 13
+searchBox.TextColor3 = TEXT_ON
+searchBox.PlaceholderText = "Cari fitur..."
+searchBox.PlaceholderColor3 = TEXT_OFF
+searchBox.Text = ""
+searchBox.TextXAlignment = Enum.TextXAlignment.Left
+searchBox.ClearTextOnFocus = false
+searchBox.Parent = searchBar
+
+-- Area isi: sidebar status kiri + konten tab kanan
+local body = Instance.new("Frame")
+body.Name = "Body"
+body.Size = UDim2.new(1, -24, 1, -102)
+body.Position = UDim2.new(0, 12, 0, 92)
+body.BackgroundTransparency = 1
+body.Parent = panel
+
+local sidebar = Instance.new("Frame")
+sidebar.Name = "Sidebar"
+sidebar.Size = UDim2.new(0, 122, 1, 0)
+sidebar.BackgroundColor3 = OBSIDIAN_SIDE
+sidebar.BorderSizePixel = 0
+sidebar.Parent = body
+corner(sidebar, 8)
+stroke(sidebar, STROKE_FAINT, 1, 0.4)
+
+label(sidebar, "Stonee", UDim2.new(1, -24, 0, 24),
+	UDim2.new(0, 14, 0, 10), Enum.Font.GothamBold, 15, TEXT_ON)
+label(sidebar, "Queen HP", UDim2.new(1, -24, 0, 16),
+	UDim2.new(0, 14, 0, 42), Enum.Font.Gotham, 11, TEXT_OFF)
+
+local sidebarHpTrack = Instance.new("Frame")
+sidebarHpTrack.Size = UDim2.new(1, -28, 0, 18)
+sidebarHpTrack.Position = UDim2.new(0, 14, 0, 60)
+sidebarHpTrack.BackgroundColor3 = Color3.fromRGB(38, 38, 42)
+sidebarHpTrack.BorderSizePixel = 0
+sidebarHpTrack.Parent = sidebar
+corner(sidebarHpTrack, 6)
+sidebarHpFill = Instance.new("Frame")
+sidebarHpFill.Name = "Fill"
+sidebarHpFill.Size = UDim2.new(1, 0, 1, 0)
+sidebarHpFill.BackgroundColor3 = Color3.fromRGB(90, 220, 140)
+sidebarHpFill.BorderSizePixel = 0
+sidebarHpFill.Parent = sidebarHpTrack
+corner(sidebarHpFill, 6)
+sidebarHpText = label(sidebarHpTrack, "HP ?", UDim2.new(1, 0, 1, 0),
+	UDim2.new(0, 0, 0, 0), Enum.Font.GothamBold, 11,
+	Color3.fromRGB(10, 30, 16), Enum.TextXAlignment.Center)
+
+-- statusText/statusDot dipakai updateStatusPill di heartbeat
+statusDot = Instance.new("Frame")
+statusDot.Name = "StatusDot"
+statusDot.Size = UDim2.new(0, 8, 0, 8)
+statusDot.Position = UDim2.new(0, 14, 0, 92)
+statusDot.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
+statusDot.BorderSizePixel = 0
+statusDot.Parent = sidebar
+corner(statusDot, 4)
+statusText = label(sidebar, "Status: siap", UDim2.new(1, -40, 0, 18),
+	UDim2.new(0, 28, 0, 87), Enum.Font.Gotham, 11, TEXT_OFF)
+statusText.TextTruncate = Enum.TextTruncate.AtEnd
+
+local function sidebarRow(text, y)
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(1, -16, 0, 30)
+	button.Position = UDim2.new(0, 8, 0, y)
+	button.BackgroundTransparency = 1
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.Parent = sidebar
+	local ring = Instance.new("Frame")
+	ring.Size = UDim2.new(0, 13, 0, 13)
+	ring.Position = UDim2.new(0, 6, 0.5, 0)
+	ring.AnchorPoint = Vector2.new(0, 0.5)
+	ring.BackgroundTransparency = 1
+	ring.Parent = button
+	corner(ring, 7)
+	stroke(ring, PURPLE, 2)
+	label(button, text, UDim2.new(1, -30, 1, 0),
+		UDim2.new(0, 28, 0, 0), Enum.Font.Gotham, 12,
+		Color3.fromRGB(200, 200, 210))
+	return button
+end
+
+local sidebarSettingsButton = sidebarRow("UI Settings", 116)
+-- headerCopyButton: tombol Copy Log di sidebar (handler di bawah)
+local headerCopyButton = sidebarRow("Copy Log", 150)
+
+label(sidebar, "version: v43", UDim2.new(1, 0, 0, 16),
+	UDim2.new(0, 0, 1, -24), Enum.Font.Gotham, 11,
+	Color3.fromRGB(130, 130, 140), Enum.TextXAlignment.Center)
+
+-- Konten tab (termasuk Settings tersembunyi dari ikon settings)
+local contentArea = Instance.new("Frame")
+contentArea.Name = "ContentArea"
+contentArea.Size = UDim2.new(1, -134, 1, 0)
+contentArea.Position = UDim2.new(0, 134, 0, 0)
+contentArea.BackgroundTransparency = 1
+contentArea.Parent = body
+
+for _, tabName in ipairs({ "Farming", "Nest", "ESP", "Movement", "Settings" }) do
 	local frame = Instance.new("ScrollingFrame")
 	frame.Name = "Content_" .. tabName
-	frame.Size = UDim2.new(1, -16, 1, -132)
-	frame.Position = UDim2.new(0, 8, 0, 96)
+	frame.Size = UDim2.new(1, 0, 1, 0)
 	frame.BackgroundTransparency = 1
 	frame.BorderSizePixel = 0
 	frame.ScrollBarThickness = 3
@@ -755,238 +917,303 @@ for i, tabName in ipairs(tabNames) do
 	frame.CanvasSize = UDim2.new(0, 0, 0, 0)
 	frame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	frame.Visible = tabName == activeTab
-	frame.Parent = panel
-
+	frame.Parent = contentArea
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 7)
+	layout.Padding = UDim.new(0, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = frame
-
 	tabFrames[tabName] = frame
 end
 
 local function selectTab(tabName)
 	activeTab = tabName
-	for name, button in pairs(tabButtons) do
-		button.BackgroundColor3 = name == tabName
-			and Color3.fromRGB(38, 35, 31) or Color3.fromRGB(20, 19, 17)
-		button.TextColor3 = name == tabName
-			and Color3.fromRGB(232, 163, 61) or Color3.fromRGB(168, 162, 152)
-		tabFrames[name].Visible = name == tabName
+	for name, parts in pairs(tabButtons) do
+		local on = name == tabName
+		parts.Button.BackgroundColor3 = on and PURPLE
+			or Color3.fromRGB(38, 38, 42)
+		parts.Text.TextColor3 = on and Color3.fromRGB(255, 255, 255)
+			or Color3.fromRGB(205, 205, 215)
+		parts.RingStroke.Color = parts.Text.TextColor3
+		parts.Dot.BackgroundColor3 = parts.Text.TextColor3
+	end
+	for name, frame in pairs(tabFrames) do
+		frame.Visible = name == tabName
 	end
 end
-for tabName, button in pairs(tabButtons) do
-	button.MouseButton1Click:Connect(function() selectTab(tabName) end)
+for tabName, parts in pairs(tabButtons) do
+	parts.Button.MouseButton1Click:Connect(function() selectTab(tabName) end)
 end
+settingsButton.MouseButton1Click:Connect(function() selectTab("Settings") end)
+sidebarSettingsButton.MouseButton1Click:Connect(function() selectTab("Settings") end)
 selectTab(activeTab)
 
+-- Groupbox Obsidian
 local orderCounter = {}
 local function nextOrder(parent)
 	orderCounter[parent] = (orderCounter[parent] or 0) + 1
 	return orderCounter[parent]
 end
 
-local function makeButton(parent, name, text)
+local function makeGroup(parent, title)
+	local group = Instance.new("Frame")
+	group.Name = "Group_" .. title
+	group.LayoutOrder = nextOrder(parent)
+	group.Size = UDim2.new(1, -6, 0, 0)
+	group.AutomaticSize = Enum.AutomaticSize.Y
+	group.BackgroundColor3 = OBSIDIAN_PANEL
+	group.BorderSizePixel = 0
+	group.Parent = parent
+	corner(group, 8)
+	stroke(group, STROKE_FAINT, 1, 0.4)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 8)
+	padding.PaddingBottom = UDim.new(0, 10)
+	padding.PaddingLeft = UDim.new(0, 14)
+	padding.PaddingRight = UDim.new(0, 14)
+	padding.Parent = group
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 4)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = group
+	local titleLabel = label(group, title, UDim2.new(1, 0, 0, 22),
+		UDim2.new(0, 0, 0, 0), Enum.Font.GothamBold, 13, TEXT_ON)
+	titleLabel.LayoutOrder = nextOrder(group)
+	return group
+end
+
+-- Baris checkbox Obsidian: kotak centang putih + label
+local toggleRows = {} -- {Button, Check, Label, Get, Name, Tab}
+local function makeToggle(parent, tabName, name, text, getter)
 	local button = Instance.new("TextButton")
 	button.Name = name
 	button.LayoutOrder = nextOrder(parent)
-	button.Size = UDim2.new(1, -4, 0, 46)
-	button.BackgroundColor3 = OFF_BG
-	button.BackgroundTransparency = 0
-	button.TextColor3 = Color3.fromRGB(255, 255, 255)
-	button.Font = Enum.Font.Gotham
-	button.TextSize = 11
-	button.Text = "  " .. text
-	button.TextXAlignment = Enum.TextXAlignment.Left
-	button.AutoButtonColor = true
+	button.Size = UDim2.new(1, 0, 0, 28)
+	button.BackgroundTransparency = 1
+	button.Text = ""
+	button.AutoButtonColor = false
 	button.Parent = parent
-	local keyPill = Instance.new("TextLabel")
-	keyPill.Name = "KeyPill"
-	keyPill.Size = UDim2.new(0, 40, 0, 18)
-	keyPill.Position = UDim2.new(1, -92, 0.5, -9)
-	keyPill.BackgroundColor3 = Color3.fromRGB(37, 40, 47)
-	keyPill.TextColor3 = Color3.fromRGB(170, 175, 182)
-	keyPill.Font = Enum.Font.Gotham
-	keyPill.TextSize = 10
-	keyPill.Visible = false
-	keyPill.Parent = button
-	local keyCorner = Instance.new("UICorner")
-	keyCorner.CornerRadius = UDim.new(0, 5)
-	keyCorner.Parent = keyPill
-	local rowCorner = Instance.new("UICorner")
-	rowCorner.CornerRadius = UDim.new(0, 6)
-	rowCorner.Parent = button
-	local rowStroke = Instance.new("UIStroke")
-	rowStroke.Color = Color3.fromRGB(52, 48, 42)
-	rowStroke.Thickness = 1
-	rowStroke.Parent = button
-	local accent = Instance.new("Frame")
-	accent.Name = "AccentBar"
-	accent.Size = UDim2.new(0, 3, 1, -12)
-	accent.Position = UDim2.new(0, 0, 0.5, 0)
-	accent.AnchorPoint = Vector2.new(0, 0.5)
-	accent.BackgroundColor3 = PURPLE
-	accent.BorderSizePixel = 0
-	accent.Visible = false
-	accent.Parent = button
-	local pill = Instance.new("Frame")
-	pill.Name = "SwitchPill"
-	pill.Size = UDim2.new(0, 54, 0, 24)
-	pill.Position = UDim2.new(1, -62, 0.5, -12)
-	pill.BackgroundColor3 = Color3.fromRGB(55, 55, 60)
-	pill.BorderSizePixel = 0
-	pill.Parent = button
-	local pillText = Instance.new("TextLabel")
-	pillText.Name = "PillText"
-	pillText.Size = UDim2.new(1, 0, 1, 0)
-	pillText.BackgroundTransparency = 1
-	pillText.Font = Enum.Font.GothamBold
-	pillText.TextSize = 10
-	pillText.Text = "OFF"
-	pillText.TextColor3 = Color3.fromRGB(147, 161, 177)
-	pillText.Parent = pill
-	local pillCorner = Instance.new("UICorner")
-	pillCorner.CornerRadius = UDim.new(0, 7)
-	pillCorner.Parent = pill
-	local knob = Instance.new("Frame")
-	knob.Name = "Knob"
-	knob.Visible = false
-	knob.Size = UDim2.new(0, 16, 0, 16)
-	knob.Position = UDim2.new(0, 2, 0.5, -8)
-	knob.BackgroundColor3 = Color3.fromRGB(140, 140, 145)
-	knob.BorderSizePixel = 0
-	knob.Parent = pill
-	local knobCorner = Instance.new("UICorner")
-	knobCorner.CornerRadius = UDim.new(0, 8)
-	knobCorner.Parent = knob
-	local divider = Instance.new("Frame")
-	divider.Name = "Divider"
-	divider.Size = UDim2.new(1, 0, 0, 1)
-	divider.Position = UDim2.new(0, 0, 1, -1)
-	divider.BackgroundColor3 = Color3.fromRGB(38, 42, 49)
-	divider.BorderSizePixel = 0
-	divider.Parent = button
+
+	local box = Instance.new("Frame")
+	box.Name = "Box"
+	box.Size = UDim2.new(0, 19, 0, 19)
+	box.Position = UDim2.new(0, 0, 0.5, 0)
+	box.AnchorPoint = Vector2.new(0, 0.5)
+	box.BackgroundColor3 = Color3.fromRGB(38, 38, 42)
+	box.BorderSizePixel = 0
+	box.Parent = button
+	corner(box, 5)
+	local boxStroke = stroke(box, Color3.fromRGB(110, 110, 120), 1)
+
+	local check = label(box, "✓", UDim2.new(1, 0, 1, 0),
+		UDim2.new(0, 0, 0, 0), Enum.Font.GothamBold, 13,
+		Color3.fromRGB(255, 255, 255), Enum.TextXAlignment.Center)
+	check.Name = "Check"
+
+	local textLabel = label(button, text, UDim2.new(1, -30, 1, 0),
+		UDim2.new(0, 30, 0, 0), Enum.Font.Gotham, 13, TEXT_OFF)
+	textLabel.Name = "RowText"
+
+	local row = { Button = button, Check = check, Label = textLabel,
+		BoxStroke = boxStroke, Get = getter, Name = text, Tab = tabName }
+	table.insert(toggleRows, row)
 	return button
 end
 
-local function makeValueRow(parent, labelText)
-	local row = Instance.new("Frame")
-	row.Name = "ValueRow_" .. labelText
-	row.LayoutOrder = nextOrder(parent)
-	row.Size = UDim2.new(1, -4, 0, 40)
-	row.BackgroundColor3 = OFF_BG
-	row.BorderSizePixel = 0
-	row.Parent = parent
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = row
-
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(0.52, 0, 1, 0)
-	label.Position = UDim2.new(0, 10, 0, 0)
-	label.BackgroundTransparency = 1
-	label.TextColor3 = Color3.fromRGB(235, 235, 245)
-	label.Font = Enum.Font.GothamBold
-	label.TextSize = 12
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.Text = labelText
-	label.Parent = row
-
-	local function smallButton(text, xScale)
-		local button = Instance.new("TextButton")
-		button.Size = UDim2.new(0, 30, 0, 30)
-		button.Position = UDim2.new(xScale, 0, 0.5, -15)
-		button.BackgroundColor3 = Color3.fromRGB(48, 48, 52)
-		button.TextColor3 = Color3.fromRGB(255, 255, 255)
-		button.Font = Enum.Font.GothamBold
-		button.TextSize = 15
-		button.Text = text
-		button.Parent = row
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0, 8)
-		c.Parent = button
-		return button
-	end
-
-	local minus = smallButton("-", 0.56)
-	local plus = smallButton("+", 0.86)
-
-	local value = Instance.new("TextLabel")
-	value.Size = UDim2.new(0.16, 0, 1, 0)
-	value.Position = UDim2.new(0.69, 0, 0, 0)
-	value.BackgroundTransparency = 1
-	value.TextColor3 = Color3.fromRGB(230, 230, 235)
-	value.Font = Enum.Font.GothamBold
-	value.TextSize = 13
-	value.Text = "?"
-	value.Parent = row
-
-	return minus, value, plus
+-- Tombol aksi lebar (bukan toggle)
+local function makeAction(parent, name, text, primary)
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.LayoutOrder = nextOrder(parent)
+	button.Size = UDim2.new(1, 0, 0, 42)
+	button.BackgroundColor3 = primary and PURPLE
+		or Color3.fromRGB(38, 38, 42)
+	button.TextColor3 = Color3.fromRGB(255, 255, 255)
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 14
+	button.Text = text
+	button.AutoButtonColor = true
+	button.Parent = parent
+	corner(button, 8)
+	if not primary then stroke(button, STROKE_FAINT, 1, 0.2) end
+	return button
 end
 
--- Tab DNA Farm
-local farmTab = tabFrames["DNA Farm"]
-local autoFarmButton = makeButton(farmTab, "AutoFarmButton", "DNA AUTO-FARM: OFF")
-local skipBossButton = makeButton(farmTab, "SkipBossButton", "SKIP BOSS: ON")
-local bossButton = makeButton(farmTab, "BossButton", "BOSS GODMODE: OFF")
-local autoBiteButton = makeButton(farmTab, "AutoBiteButton", "AUTOBITE DEKAT: OFF")
-local autoAttackButton = makeButton(farmTab, "AutoAttackButton", "AUTO ATTACK: OFF")
-local triggerButton = makeButton(farmTab, "TriggerButton", "TRIGGER ATTACK: ON")
+local stopAllButtons = {}
+local function makeStopAll(parent)
+	local button = Instance.new("TextButton")
+	button.Name = "StopAll"
+	button.LayoutOrder = nextOrder(parent)
+	button.Size = UDim2.new(0, 130, 0, 32)
+	button.BackgroundColor3 = Color3.fromRGB(70, 32, 38)
+	button.TextColor3 = Color3.fromRGB(255, 175, 175)
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 12
+	button.Text = "STOP ALL"
+	button.AutoButtonColor = true
+	button.Parent = parent
+	corner(button, 8)
+	table.insert(stopAllButtons, button)
+	return button
+end
 
--- Tab Nest & Eggs
-local nestTab = tabFrames["Nest & Eggs"]
-local tpNestButton = makeButton(nestTab, "TpNestButton", "TP TO MY NEST NOW")
-local safeButton = makeButton(nestTab, "SafeButton", "SET SAFE")
+-- Tab Farming
+local farmGroup = makeGroup(tabFrames.Farming, "Auto Farm")
+local autoFarmButton = makeToggle(farmGroup, "Farming", "AutoFarmButton",
+	"DNA Auto-Farm", function() return state.AutoFarm end)
+local skipBossButton = makeToggle(farmGroup, "Farming", "SkipBossButton",
+	"Skip Boss", function() return state.SkipBoss end)
+local hindariButton = makeToggle(farmGroup, "Farming", "HindariPlayerRow",
+	"Hindari Player (otomatis)", function() return true end)
+local bossButton = makeToggle(farmGroup, "Farming", "BossButton",
+	"Boss Godmode", function() return state.BossMode end)
 
--- Tab War Defense
-local warTab = tabFrames["War Defense"]
-local espQueenButton = makeButton(warTab, "EspQueenButton", "ESP QUEEN: OFF")
-local espNestButton = makeButton(warTab, "EspNestButton", "ESP NEST: OFF")
-local espNpcButton = makeButton(warTab, "EspNpcButton", "ESP NPC: OFF")
-local espHpButton = makeButton(warTab, "EspHpButton", "ESP HP: ON")
-local espHitboxButton = makeButton(warTab, "EspHitboxButton", "ESP HITBOX: OFF")
+local attackGroup = makeGroup(tabFrames.Farming, "Attack")
+local autoAttackButton = makeToggle(attackGroup, "Farming", "AutoAttackButton",
+	"Auto Attack", function() return state.AutoAttack end)
+local triggerButton = makeToggle(attackGroup, "Farming", "TriggerButton",
+	"Trigger Attack", function() return state.TriggerAttack end)
+local autoBiteButton = makeToggle(attackGroup, "Farming", "AutoBiteButton",
+	"Auto Bite", function() return state.AutoBite end)
 
--- Tab Speed
-local speedTab = tabFrames["Speed"]
-local speedMinus, speedValueLabel, speedPlus = makeValueRow(speedTab, "Speed")
-local flyButton = makeButton(speedTab, "FlyButton", "FLY: OFF")
-local logButton = makeButton(speedTab, "LogButton", "LOG: OFF")
-local copyButton = makeButton(speedTab, "CopyButton", "COPY LOG")
+-- Slider Strike Distance ungu lebar (state.StrikeDist, 2.0-8.0)
+local strikeGroup = makeGroup(tabFrames.Farming, "Strike Distance")
+local strikeTrack = Instance.new("TextButton")
+strikeTrack.Name = "StrikeTrack"
+strikeTrack.LayoutOrder = nextOrder(strikeGroup)
+strikeTrack.Size = UDim2.new(1, 0, 0, 26)
+strikeTrack.BackgroundColor3 = Color3.fromRGB(38, 38, 42)
+strikeTrack.Text = ""
+strikeTrack.AutoButtonColor = false
+strikeTrack.Parent = strikeGroup
+corner(strikeTrack, 7)
+local strikeFill = Instance.new("Frame")
+strikeFill.Name = "Fill"
+strikeFill.Size = UDim2.new(0.33, 0, 1, 0)
+strikeFill.BackgroundColor3 = PURPLE
+strikeFill.BorderSizePixel = 0
+strikeFill.Parent = strikeTrack
+corner(strikeFill, 7)
+local strikeValue = label(strikeTrack, "4.0", UDim2.new(1, 0, 1, 0),
+	UDim2.new(0, 0, 0, 0), Enum.Font.GothamBold, 12,
+	Color3.fromRGB(255, 255, 255), Enum.TextXAlignment.Center)
 
--- Footer gaya Naturo: LIVE STATUS + STOP ALL
-local footer = Instance.new("Frame")
-footer.Name = "Footer"
-footer.Size = UDim2.new(1, -16, 0, 30)
-footer.Position = UDim2.new(0, 8, 1, -38)
-footer.BackgroundColor3 = Color3.fromRGB(26, 24, 21)
-footer.BorderSizePixel = 0
-footer.Parent = panel
-local footerCorner = Instance.new("UICorner")
-footerCorner.CornerRadius = UDim.new(0, 10)
-footerCorner.Parent = footer
-local liveLabel = Instance.new("TextLabel")
-liveLabel.Size = UDim2.new(1, -130, 1, 0)
-liveLabel.Position = UDim2.new(0, 12, 0, 0)
-liveLabel.BackgroundTransparency = 1
-liveLabel.TextXAlignment = Enum.TextXAlignment.Left
-liveLabel.Font = Enum.Font.GothamBold
-liveLabel.TextSize = 9
-liveLabel.TextColor3 = Color3.fromRGB(124, 199, 232)
-liveLabel.Text = "LIVE STATUS   Ready"
-liveLabel.Parent = footer
-local stopAll = Instance.new("TextButton")
-stopAll.Name = "StopAll"
-stopAll.Size = UDim2.new(0, 104, 0, 24)
-stopAll.Position = UDim2.new(1, -112, 0.5, -12)
-stopAll.BackgroundColor3 = Color3.fromRGB(78, 36, 43)
-stopAll.TextColor3 = Color3.fromRGB(240, 201, 204)
-stopAll.Font = Enum.Font.GothamBold
-stopAll.TextSize = 10
-stopAll.Text = "STOP ALL"
-stopAll.Parent = footer
-local stopCorner = Instance.new("UICorner")
-stopCorner.CornerRadius = UDim.new(0, 8)
-stopCorner.Parent = stopAll
+local function paintStrike()
+	local ratio = (state.StrikeDist - 2) / 6
+	strikeFill.Size = UDim2.new(ratio, 0, 1, 0)
+	strikeValue.Text = string.format("%.1f", state.StrikeDist)
+end
+local function setStrikeFromX(absX)
+	local ratio = math.clamp(
+		(absX - strikeTrack.AbsolutePosition.X)
+			/ math.max(1, strikeTrack.AbsoluteSize.X), 0, 1)
+	state.StrikeDist = math.floor((2 + ratio * 6) * 2 + 0.5) / 2
+	paintStrike()
+end
+do
+	local sliding = false
+	strikeTrack.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			sliding = true
+			setStrikeFromX(input.Position.X)
+		end
+	end)
+	table.insert(state.Connections, UserInputService.InputChanged:Connect(function(input)
+		if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement
+			or input.UserInputType == Enum.UserInputType.Touch) then
+			setStrikeFromX(input.Position.X)
+		end
+	end))
+	table.insert(state.Connections, UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			if sliding then
+				sliding = false
+				addLog("Strike Distance " .. string.format("%.1f", state.StrikeDist))
+			end
+		end
+	end))
+end
+paintStrike()
+
+-- Tab Nest: tombol aksi lebar, bukan toggle
+local nestGroup = makeGroup(tabFrames.Nest, "Nest")
+local tpNestButton = makeAction(nestGroup, "TpNestButton", "TP TO MY NEST", true)
+local safeButton = makeAction(nestGroup, "SafeButton", "SET SAFE POINT", false)
+local nestNote = label(nestGroup,
+	"Tombol aksi: ketuk sekali langsung jalan, bukan toggle.",
+	UDim2.new(1, 0, 0, 18), UDim2.new(0, 0, 0, 0),
+	Enum.Font.Gotham, 11, TEXT_OFF)
+nestNote.LayoutOrder = nextOrder(nestGroup)
+local nestStatusGroup = makeGroup(tabFrames.Nest, "Status")
+nestHpLabel = label(nestStatusGroup, "Queen HP ?",
+	UDim2.new(1, 0, 0, 20), UDim2.new(0, 0, 0, 0),
+	Enum.Font.Gotham, 13, TEXT_ON)
+nestHpLabel.LayoutOrder = nextOrder(nestStatusGroup)
+makeStopAll(nestStatusGroup)
+
+-- Tab ESP
+local espGroup = makeGroup(tabFrames.ESP, "ESP")
+local espQueenButton = makeToggle(espGroup, "ESP", "EspQueenButton",
+	"ESP Queen", function() return state.EspQueen end)
+local espNestButton = makeToggle(espGroup, "ESP", "EspNestButton",
+	"ESP Nest", function() return state.EspNest end)
+local espNpcButton = makeToggle(espGroup, "ESP", "EspNpcButton",
+	"ESP NPC", function() return state.EspNpc end)
+local espHpButton = makeToggle(espGroup, "ESP", "EspHpButton",
+	"ESP HP", function() return state.EspHp end)
+local espHitboxButton = makeToggle(espGroup, "ESP", "EspHitboxButton",
+	"ESP Hitbox", function() return state.EspHitbox end)
+
+-- Tab Movement
+local moveGroup = makeGroup(tabFrames.Movement, "Movement")
+local speedRow = Instance.new("Frame")
+speedRow.Name = "SpeedRow"
+speedRow.LayoutOrder = nextOrder(moveGroup)
+speedRow.Size = UDim2.new(1, 0, 0, 34)
+speedRow.BackgroundTransparency = 1
+speedRow.Parent = moveGroup
+label(speedRow, "Speed", UDim2.new(0, 70, 1, 0),
+	UDim2.new(0, 0, 0, 0), Enum.Font.Gotham, 13, TEXT_ON)
+local function speedButton(text, xOffset)
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(0, 34, 0, 30)
+	button.Position = UDim2.new(1, xOffset, 0.5, -15)
+	button.BackgroundColor3 = Color3.fromRGB(38, 38, 42)
+	button.TextColor3 = TEXT_ON
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 15
+	button.Text = text
+	button.Parent = speedRow
+	corner(button, 7)
+	return button
+end
+local speedMinus = speedButton("-", -150)
+local speedPlus = speedButton("+", -40)
+local speedValueLabel = label(speedRow, "Normal",
+	UDim2.new(0, 66, 1, 0), UDim2.new(1, -112, 0, 0),
+	Enum.Font.GothamBold, 13, TEXT_ON, Enum.TextXAlignment.Center)
+local flyButton = makeToggle(moveGroup, "Movement", "FlyButton",
+	"Fly", function() return state.Fly end)
+local logButton = makeToggle(moveGroup, "Movement", "LogButton",
+	"LOG", function() return shared.LogV3 end)
+local copyButton = makeAction(moveGroup, "CopyButton", "COPY LOG", false)
+makeStopAll(moveGroup)
+
+-- Tab Settings (ikon settings / sidebar UI Settings)
+local settingsGroup = makeGroup(tabFrames.Settings, "UI Settings")
+local settingsEspHpButton = makeToggle(settingsGroup, "Settings",
+	"SettingsEspHpButton", "ESP HP (HUD kanan atas)",
+	function() return state.EspHp end)
+local settingsCopyButton = makeAction(settingsGroup, "SettingsCopyButton",
+	"COPY LOG", false)
+local settingsNote = label(settingsGroup,
+	"Panel bisa digeser bebas dari title bar, termasuk keluar layar. Minimize jadi pill Show Stonee Hub.",
+	UDim2.new(1, 0, 0, 32), UDim2.new(0, 0, 0, 0),
+	Enum.Font.Gotham, 11, TEXT_OFF)
+settingsNote.LayoutOrder = nextOrder(settingsGroup)
+settingsNote.TextWrapped = true
+makeStopAll(settingsGroup)
 
 -- Tombol UP/DOWN untuk FLY
 local function makeFlyButton(name, text, yOffset)
@@ -994,24 +1221,18 @@ local function makeFlyButton(name, text, yOffset)
 	button.Name = name
 	button.Size = UDim2.new(0, 64, 0, 64)
 	button.Position = UDim2.new(1, -84, 0.5, yOffset)
-	button.BackgroundColor3 = Color3.fromRGB(13, 12, 24)
-	button.BackgroundTransparency = 0.25
+	button.BackgroundColor3 = OBSIDIAN
+	button.BackgroundTransparency = 0.15
 	button.TextColor3 = PURPLE
 	button.Font = Enum.Font.GothamBold
 	button.TextSize = 15
 	button.Text = text
 	button.Visible = false
 	button.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 32)
-	corner.Parent = button
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = PURPLE
-	stroke.Thickness = 1.5
-	stroke.Parent = button
+	corner(button, 32)
+	stroke(button, PURPLE, 1.5)
 	return button
 end
-
 local flyUpButton = makeFlyButton("FlyUpButton", "UP", -84)
 local flyDownButton = makeFlyButton("FlyDownButton", "DOWN", 20)
 
@@ -1033,72 +1254,36 @@ bindHold(flyUpButton, "FlyUp")
 bindHold(flyDownButton, "FlyDown")
 
 local function refreshButtons()
-	local function paint(button, label, on, onColor)
-		button.Text = "  " .. label
-		button.BackgroundColor3 = OFF_BG
-	button.BackgroundTransparency = 0
-		button.TextColor3 = on and Color3.fromRGB(255, 255, 255)
-			or Color3.fromRGB(200, 200, 205)
-		local accent = button:FindFirstChild("AccentBar")
-		if accent then accent.Visible = on end
-		local pill = button:FindFirstChild("SwitchPill")
-		if pill then
-			pill.BackgroundColor3 = on and PURPLE
-				or Color3.fromRGB(52, 48, 42)
-			local pillText = pill:FindFirstChild("PillText")
-			if pillText then
-				pillText.Text = on and "ON" or "OFF"
-				pillText.TextColor3 = on and Color3.fromRGB(26, 20, 10)
-					or Color3.fromRGB(168, 162, 152)
-			end
-			local knob = pill:FindFirstChild("Knob")
-			if knob then
-				knob.Position = on and UDim2.new(1, -18, 0.5, -8)
-					or UDim2.new(0, 2, 0.5, -8)
-				knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-			end
-		end
+	for _, row in ipairs(toggleRows) do
+		local on = row.Get()
+		row.Check.Visible = on
+		row.Label.TextColor3 = on and TEXT_ON or TEXT_OFF
 	end
-	paint(autoFarmButton, "DNA Auto-Farm", state.AutoFarm)
-	paint(skipBossButton, "Skip Boss", state.SkipBoss)
-	paint(bossButton, "Boss Godmode", state.BossMode)
-	paint(autoBiteButton, "Auto Bite", state.AutoBite)
-	paint(autoAttackButton, "Auto Attack", state.AutoAttack)
-	paint(triggerButton, "Trigger Attack", state.TriggerAttack)
-	-- Tombol aksi (bukan toggle): sembunyikan pill ON/OFF-nya
-	for _, actionButton in ipairs({ tpNestButton, safeButton, copyButton }) do
-		local actionPill = actionButton:FindFirstChild("SwitchPill")
-		if actionPill then actionPill.Visible = false end
-	end
-	tpNestButton.BackgroundColor3 = Color3.fromRGB(74, 54, 24)
-	safeButton.Text = state.SafePoint and "  SAFE ✓ (reset)" or "  SET SAFE"
-	safeButton.BackgroundColor3 = state.SafePoint and GREEN or OFF_BG
-	paint(espQueenButton, "ESP QUEEN", state.EspQueen)
-	paint(espNestButton, "ESP NEST", state.EspNest)
-	paint(espNpcButton, "ESP NPC", state.EspNpc)
-	paint(espHpButton, "ESP HP", state.EspHp)
-	paint(espHitboxButton, "ESP Hitbox", state.EspHitbox)
+	safeButton.Text = state.SafePoint and "SAFE ✓ (ketuk untuk reset)"
+		or "SET SAFE POINT"
 	hpFrame.Visible = state.EspHp
-	speedValueLabel.Text = state.SpeedValue and tostring(state.SpeedValue) or "Normal"
-	paint(flyButton, "FLY", state.Fly)
-	paint(logButton, "LOG", shared.LogV3)
-	copyButton.BackgroundColor3 = Color3.fromRGB(74, 54, 24)
+	speedValueLabel.Text = state.SpeedValue
+		and tostring(state.SpeedValue) or "Normal"
 	flyUpButton.Visible = state.Fly
 	flyDownButton.Visible = state.Fly
 	if not state.Fly then
 		state.FlyUp = false
 		state.FlyDown = false
 	end
+	paintStrike()
 end
 
-local function toggle(field, label)
+local function toggle(field, labelText)
 	state[field] = not state[field]
-	addLog(label .. " " .. (state[field] and "ON" or "OFF"))
+	addLog(labelText .. " " .. (state[field] and "ON" or "OFF"))
 	refreshButtons()
 end
 
 autoFarmButton.MouseButton1Click:Connect(function() toggle("AutoFarm", "DNA AUTO-FARM") end)
 skipBossButton.MouseButton1Click:Connect(function() toggle("SkipBoss", "SKIP BOSS") end)
+hindariButton.MouseButton1Click:Connect(function()
+	addLog("Hindari Player selalu aktif saat DNA Auto-Farm (mob dengan player dekat dilewati/ditinggalkan).")
+end)
 bossButton.MouseButton1Click:Connect(function() toggle("BossMode", "BOSS GODMODE") end)
 autoBiteButton.MouseButton1Click:Connect(function() toggle("AutoBite", "AUTOBITE") end)
 autoAttackButton.MouseButton1Click:Connect(function() toggle("AutoAttack", "AUTO ATTACK") end)
@@ -1108,7 +1293,8 @@ triggerButton.MouseButton1Click:Connect(function()
 		state.TriggerTarget, state.TriggerName = nil, nil
 	end
 end)
-stopAll.MouseButton1Click:Connect(function()
+
+local function stopAllAction()
 	state.AutoFarm = false
 	state.BossMode = false
 	state.BossHealing = false
@@ -1142,8 +1328,10 @@ stopAll.MouseButton1Click:Connect(function()
 	end
 	addLog("STOP ALL")
 	refreshButtons()
-end)
-
+end
+for _, button in ipairs(stopAllButtons) do
+	button.MouseButton1Click:Connect(stopAllAction)
+end
 
 tpNestButton.MouseButton1Click:Connect(function()
 	local nestPos = findOwnNestPosition()
@@ -1172,6 +1360,7 @@ espQueenButton.MouseButton1Click:Connect(function() toggle("EspQueen", "ESP QUEE
 espNestButton.MouseButton1Click:Connect(function() toggle("EspNest", "ESP NEST") end)
 espNpcButton.MouseButton1Click:Connect(function() toggle("EspNpc", "ESP NPC") end)
 espHpButton.MouseButton1Click:Connect(function() toggle("EspHp", "ESP HP") end)
+settingsEspHpButton.MouseButton1Click:Connect(function() toggle("EspHp", "ESP HP") end)
 espHitboxButton.MouseButton1Click:Connect(function() toggle("EspHitbox", "ESP HITBOX") end)
 
 speedMinus.MouseButton1Click:Connect(function()
@@ -1197,6 +1386,38 @@ logButton.MouseButton1Click:Connect(function()
 	shared.LogV3 = not shared.LogV3
 	addLog("LOG " .. (shared.LogV3 and "ON" or "OFF"))
 	refreshButtons()
+end)
+
+-- Search: filter/highlight baris fitur, lompat ke tab hasil pertama
+searchButton.MouseButton1Click:Connect(function()
+	searchBar.Visible = not searchBar.Visible
+	if searchBar.Visible then
+		body.Position = UDim2.new(0, 12, 0, 128)
+		body.Size = UDim2.new(1, -24, 1, -138)
+		searchBox:CaptureFocus()
+	else
+		body.Position = UDim2.new(0, 12, 0, 92)
+		body.Size = UDim2.new(1, -24, 1, -102)
+		searchBox.Text = ""
+	end
+end)
+searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+	local query = string.lower(searchBox.Text)
+	local firstTab = nil
+	for _, row in ipairs(toggleRows) do
+		local match = query == ""
+			or string.find(string.lower(row.Name), query, 1, true) ~= nil
+		row.BoxStroke.Color = (match and query ~= "") and PURPLE
+			or Color3.fromRGB(110, 110, 120)
+		row.BoxStroke.Thickness = (match and query ~= "") and 2 or 1
+		row.Label.TextTransparency = match and 0 or 0.55
+		if match and query ~= "" and not firstTab then
+			firstTab = row.Tab
+		end
+	end
+	if firstTab and firstTab ~= activeTab then
+		selectTab(firstTab)
+	end
 end)
 
 -- Laporan untuk v4
@@ -1237,7 +1458,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN40 + LOG ===")
+	add("=== Raise an Ant Colony SCAN43 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1326,7 +1547,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN40 ===")
+	add("=== END SCAN43 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1348,8 +1569,8 @@ copyButton.MouseButton1Click:Connect(function()
 	end)
 end)
 
-headerCopyButton.MouseButton1Click:Connect(function()
-	headerCopyButton.Text = "..."
+local function copyLogAction(button, restoreText)
+	button.Text = "..."
 	task.spawn(function()
 		local report = buildReport()
 		local copied = false
@@ -1357,65 +1578,22 @@ headerCopyButton.MouseButton1Click:Connect(function()
 			copied = pcall(function() setclipboard(report) end)
 		end
 		print(report)
-		headerCopyButton.Text = copied and "OK" or "LOG"
+		button.Text = copied and "OK" or "LOG"
 		task.delay(2, function()
-			if headerCopyButton.Parent then
-				headerCopyButton.Text = "COPY"
+			if button.Parent then
+				button.Text = restoreText
 			end
 		end)
 	end)
-end)
-
--- Drag panel bebas dari pegangan atas / judul, resize dari pojok kanan bawah
-local dragMode = nil -- "move" atau "resize"
-local dragStart = nil
-local startPos = nil
-local startSize = nil
-
-local function beginDrag(mode, input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1
-		or input.UserInputType == Enum.UserInputType.Touch then
-		dragMode = mode
-		dragStart = input.Position
-		startPos = panel.Position
-		startSize = panel.Size
-	end
 end
-
-dragHandle.InputBegan:Connect(function(input) beginDrag("move", input) end)
-title.InputBegan:Connect(function(input) beginDrag("move", input) end)
-subtitle.InputBegan:Connect(function(input) beginDrag("move", input) end)
-resizeGrip.InputBegan:Connect(function(input) beginDrag("resize", input) end)
-
-table.insert(state.Connections, UserInputService.InputChanged:Connect(function(input)
-	if not dragMode then return end
-	if input.UserInputType ~= Enum.UserInputType.MouseMovement
-		and input.UserInputType ~= Enum.UserInputType.Touch then
-		return
-	end
-	local delta = input.Position - dragStart
-	local camera = workspace.CurrentCamera
-	local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
-
-	if dragMode == "move" then
-		local x = math.clamp(startPos.X.Offset + delta.X, 0,
-			math.max(0, viewport.X - panel.AbsoluteSize.X))
-		local y = math.clamp(startPos.Y.Offset + delta.Y, 0,
-			math.max(0, viewport.Y - panel.AbsoluteSize.Y))
-		panel.Position = UDim2.new(0, x, 0, y)
-	elseif dragMode == "resize" then
-		local width = math.clamp(startSize.X.Offset + delta.X, 200, 340)
-		local height = math.clamp(startSize.Y.Offset + delta.Y, 260, viewport.Y)
-		panel.Size = UDim2.new(0, width, 0, height)
-	end
-end))
-
-table.insert(state.Connections, UserInputService.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1
-		or input.UserInputType == Enum.UserInputType.Touch then
-		dragMode = nil
-	end
-end))
+headerCopyButton.MouseButton1Click:Connect(function()
+	-- sidebar row: label ada di child TextLabel
+	local rowLabel = headerCopyButton:FindFirstChildOfClass("TextLabel")
+	if rowLabel then copyLogAction(rowLabel, "Copy Log") end
+end)
+settingsCopyButton.MouseButton1Click:Connect(function()
+	copyLogAction(settingsCopyButton, "COPY LOG")
+end)
 
 -- DODGE: deteksi ancaman dan dash menjauh sebelum gigitan mendarat
 local function modelPosition(model)
@@ -2585,4 +2763,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v42 siap.")
+addLog("Hub v43 siap.")
