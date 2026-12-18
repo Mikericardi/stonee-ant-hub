@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v39 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v40 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -215,6 +215,7 @@ local state = {
 	EspNest = false,
 	EspNpc = false,
 	EspHp = true,
+	EspHitbox = false,
 	AutoFood = false,
 	EspFood = false,
 	ArmyOrders = false,
@@ -923,6 +924,7 @@ local espQueenButton = makeButton(warTab, "EspQueenButton", "ESP QUEEN: OFF")
 local espNestButton = makeButton(warTab, "EspNestButton", "ESP NEST: OFF")
 local espNpcButton = makeButton(warTab, "EspNpcButton", "ESP NPC: OFF")
 local espHpButton = makeButton(warTab, "EspHpButton", "ESP HP: ON")
+local espHitboxButton = makeButton(warTab, "EspHitboxButton", "ESP HITBOX: OFF")
 
 -- Tab Speed
 local speedTab = tabFrames["Speed"]
@@ -1053,6 +1055,7 @@ local function refreshButtons()
 	paint(espNestButton, "ESP NEST", state.EspNest)
 	paint(espNpcButton, "ESP NPC", state.EspNpc)
 	paint(espHpButton, "ESP HP", state.EspHp)
+	paint(espHitboxButton, "ESP Hitbox", state.EspHitbox)
 	hpFrame.Visible = state.EspHp
 	speedValueLabel.Text = state.SpeedValue and tostring(state.SpeedValue) or "Normal"
 	paint(flyButton, "FLY", state.Fly)
@@ -1095,6 +1098,7 @@ stopAll.MouseButton1Click:Connect(function()
 	state.EspNest = false
 	state.EspNpc = false
 	state.EspHp = false
+	state.EspHitbox = false
 	state.Fly = false
 	state.FlyUp, state.FlyDown = false, false
 	state.FarmTargetName = nil
@@ -1146,6 +1150,7 @@ espQueenButton.MouseButton1Click:Connect(function() toggle("EspQueen", "ESP QUEE
 espNestButton.MouseButton1Click:Connect(function() toggle("EspNest", "ESP NEST") end)
 espNpcButton.MouseButton1Click:Connect(function() toggle("EspNpc", "ESP NPC") end)
 espHpButton.MouseButton1Click:Connect(function() toggle("EspHp", "ESP HP") end)
+espHitboxButton.MouseButton1Click:Connect(function() toggle("EspHitbox", "ESP HITBOX") end)
 
 speedMinus.MouseButton1Click:Connect(function()
 	state.SpeedValue = math.max(12, (state.SpeedValue or 28) - 4)
@@ -1210,7 +1215,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN39 + LOG ===")
+	add("=== Raise an Ant Colony SCAN40 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1299,7 +1304,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN39 ===")
+	add("=== END SCAN40 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1795,9 +1800,9 @@ local function refreshEsp()
 	local queenPos = root and root.Position or Vector3.zero
 	local desired = {}
 
-	local function want(model, color, label)
+	local function want(model, color, label, hitbox)
 		if model and model.Parent then
-			desired[model] = { Color = color, Label = label }
+			desired[model] = { Color = color, Label = label, Hitbox = hitbox }
 		end
 	end
 
@@ -1826,14 +1831,17 @@ local function refreshEsp()
 		end
 	end
 
-	if state.EspNpc then
+	if state.EspNpc or state.EspHitbox then
 		for _, threat in ipairs(collectThreats(queenPos)) do
 			local dist = (threat.Position - queenPos).Magnitude
 			-- Hanya mob NPC asli (nama angka di Workspace.Units),
 			-- bukan pasukan colony pemain lain
 			if dist < 250 and threat.Model
 				and string.sub(threat.Name, 1, 4) == "NPC:" then
-				want(threat.Model, Color3.fromRGB(255, 140, 40), npcSpeciesName(threat.Model) .. " " .. threat.Name)
+				local hb = threat.Model:GetAttribute("HitboxSize")
+				want(threat.Model, Color3.fromRGB(255, 140, 40),
+					npcSpeciesName(threat.Model) .. " " .. threat.Name,
+					state.EspHitbox and typeof(hb) == "Vector3" and hb or nil)
 			end
 		end
 	end
@@ -1891,12 +1899,45 @@ local function refreshEsp()
 			label.Text = text
 			label.Parent = billboard
 
-			state.EspObjects[model] = { highlight, billboard }
+			local objects = { highlight, billboard }
+			if info.Hitbox then
+				local rootPart = model:FindFirstChild("Root")
+					or model:FindFirstChild("HumanoidRootPart")
+					or model.PrimaryPart
+				if rootPart then
+					local box = Instance.new("BoxHandleAdornment")
+					box.Name = "StoneeHitbox"
+					box.Size = info.Hitbox
+					box.Color3 = Color3.fromRGB(255, 60, 60)
+					box.Transparency = 0.55
+					box.AlwaysOnTop = true
+					box.ZIndex = 5
+					box.Adornee = rootPart
+					box.Parent = gui
+					table.insert(objects, box)
+				end
+			end
+			state.EspObjects[model] = objects
 		else
 			local billboard = esp[2]
 			local label = billboard and billboard:FindFirstChild("Text")
 			if label then
 				label.Text = text
+			end
+			-- Warna kotak: merah = queen di dalam hitbox (kena damage),
+			-- hijau = di luar hitbox tapi masih jarak gigit, kuning = jauh
+			local box = esp[3]
+			if box and info.Hitbox and pos then
+				local radius = math.max(info.Hitbox.X, info.Hitbox.Z) / 2
+				if dist <= radius + 1 then
+					box.Color3 = Color3.fromRGB(255, 60, 60)
+					if label then label.Text = text .. " [DI DALAM - KENA]" end
+				elseif dist <= radius + 7 then
+					box.Color3 = Color3.fromRGB(80, 255, 120)
+					if label then label.Text = text .. " [JARAK GIGIT AMAN]" end
+				else
+					box.Color3 = Color3.fromRGB(255, 210, 60)
+				end
 			end
 		end
 	end
@@ -2423,7 +2464,7 @@ table.insert(state.Connections, RunService.Heartbeat:Connect(function()
 
 	updateStatusPill()
 
-	if state.EspQueen or state.EspNest or state.EspNpc or state.EspFood then
+	if state.EspQueen or state.EspNest or state.EspNpc or state.EspFood or state.EspHitbox then
 		refreshEsp()
 	elseif next(state.EspObjects) ~= nil then
 		for model in pairs(state.EspObjects) do
@@ -2498,4 +2539,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v39 siap.")
+addLog("Hub v40 siap.")
