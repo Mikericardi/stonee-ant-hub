@@ -1,4 +1,13 @@
--- Raise an Ant Colony - Hub v46 (keyless, UI Obsidian + atas Rayfield) by Stonee
+-- Raise an Ant Colony - Hub v47 (keyless, UI Obsidian + atas Rayfield) by Stonee
+-- Perbaikan v47: farm DNA berhenti terlalu jauh dari mob (queen
+-- ~10 stud dari pusat Cricket, gigitan tidak sampai). Penyebabnya
+-- jarak berhenti memakai mob.Radius (radius dodge = setengah
+-- hitbox + padding 3, min 4.5) ditambah StrikeDist, jadi padding
+-- terhitung dua kali. Sekarang jarak serang dihitung dari tepi
+-- hitbox fisik (hitboxHalf): farm berhenti StrikeDist (default
+-- 2.0, slider 0.5-3.5) di luar tepi, dan batas gigit AutoBite /
+-- Auto Attack / Trigger / label ESP hijau diselaraskan ke
+-- tepi + 3 stud.
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -31,7 +40,8 @@
 --             berhenti mengejar. Risiko: bisa dianggap disconnect.
 --   AUTOBITE: dari bedah CombatController, gigitan queen dikirim
 --             sebagai fire("Bite", true, target, posisi). Mode ini
---             menggigit musuh terdekat dalam 9 stud tiap 0.85 detik.
+--             menggigit musuh terdekat dalam 3 stud dari tepi
+--             hitboxnya tiap 0.85 detik.
 --             Target unit = id angka nama modelnya, target queen
 --             musuh = object player-nya (sesuai fungsi creatureOf).
 --   DNA FARM: seperti video: queen otomatis mendatangi mob DNA
@@ -71,7 +81,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45", "StoneeAntHubV46" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45", "StoneeAntHubV46", "StoneeAntHubV47" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -165,7 +175,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV46] " .. text)
+	print("[AntHubV47] " .. text)
 end
 
 local state = {
@@ -192,7 +202,7 @@ local state = {
 	Flee = false,
 	Sky = false,
 	AutoFarm = false,
-	StrikeDist = 4.0,
+	StrikeDist = 2.0, -- jarak root queen ke tepi hitbox mob saat farm (bukan ke pusat mob)
 	BiteInterval = 0.85, -- selaras cooldown gigitan queen (~0.8+0.05); spam 0.12 membuat server menolak gigitan farm & manual
 	DodgeOnDamage = false,
 	SkipBoss = true,
@@ -246,7 +256,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV46 = state
+env.StoneeAntHubV47 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -301,7 +311,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV46] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV47] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -438,7 +448,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV46Gui"
+gui.Name = "StoneeAntHubV47Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -514,7 +524,7 @@ local function refreshHp()
 	end
 end
 
--- Panel hub v46: badan Obsidian (hitam pekat, sidebar status,
+-- Panel hub v47: badan Obsidian (hitam pekat, sidebar status,
 -- groupbox, checkbox) + atas Rayfield (title bar hitam, tombol
 -- ikon garis search/settings/minimise/close, tab pill berikon).
 -- Drag BENAR-BENAR bebas: tanpa clamp, panel boleh keluar layar.
@@ -936,7 +946,7 @@ local sidebarSettingsButton = sidebarRow("UI Settings", 94)
 -- headerCopyButton: tombol Copy Log di sidebar (handler di bawah)
 local headerCopyButton = sidebarRow("Copy Log", 124)
 
-local versionLabel = label(sidebar, "version: v46", UDim2.new(1, 0, 0, 16),
+local versionLabel = label(sidebar, "version: v47", UDim2.new(1, 0, 0, 16),
 	UDim2.new(0, 0, 1, -22), Enum.Font.Gotham, 11,
 	Color3.fromRGB(130, 130, 140), Enum.TextXAlignment.Center)
 -- Sembunyikan label versi kalau sidebar terlalu pendek (layar
@@ -1179,7 +1189,8 @@ local triggerButton = makeToggle(attackGroup, "Farming", "TriggerButton",
 local autoBiteButton = makeToggle(attackGroup, "Farming", "AutoBiteButton",
 	"Auto Bite", function() return state.AutoBite end)
 
--- Slider Strike Distance ungu lebar (state.StrikeDist, 2.0-8.0)
+-- Slider Strike Distance ungu lebar (state.StrikeDist, 0.5-3.5,
+-- jarak ke tepi hitbox; di atas ~3 gigitan queen tidak sampai)
 local strikeGroup = makeGroup(tabFrames.Farming, "Strike Distance")
 local strikeTrack = Instance.new("TextButton")
 strikeTrack.Name = "StrikeTrack"
@@ -1192,17 +1203,17 @@ strikeTrack.Parent = strikeGroup
 corner(strikeTrack, 7)
 local strikeFill = Instance.new("Frame")
 strikeFill.Name = "Fill"
-strikeFill.Size = UDim2.new(0.33, 0, 1, 0)
+strikeFill.Size = UDim2.new(0.5, 0, 1, 0)
 strikeFill.BackgroundColor3 = PURPLE
 strikeFill.BorderSizePixel = 0
 strikeFill.Parent = strikeTrack
 corner(strikeFill, 7)
-local strikeValue = label(strikeTrack, "4.0", UDim2.new(1, 0, 1, 0),
+local strikeValue = label(strikeTrack, "2.0", UDim2.new(1, 0, 1, 0),
 	UDim2.new(0, 0, 0, 0), Enum.Font.GothamBold, 12,
 	Color3.fromRGB(255, 255, 255), Enum.TextXAlignment.Center)
 
 local function paintStrike()
-	local ratio = (state.StrikeDist - 2) / 6
+	local ratio = (state.StrikeDist - 0.5) / 3
 	strikeFill.Size = UDim2.new(ratio, 0, 1, 0)
 	strikeValue.Text = string.format("%.1f", state.StrikeDist)
 end
@@ -1210,7 +1221,7 @@ local function setStrikeFromX(absX)
 	local ratio = math.clamp(
 		(absX - strikeTrack.AbsolutePosition.X)
 			/ math.max(1, strikeTrack.AbsoluteSize.X), 0, 1)
-	state.StrikeDist = math.floor((2 + ratio * 6) * 2 + 0.5) / 2
+	state.StrikeDist = math.floor((0.5 + ratio * 3) * 2 + 0.5) / 2
 	paintStrike()
 end
 do
@@ -1600,7 +1611,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN46 + LOG ===")
+	add("=== Raise an Ant Colony SCAN47 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1689,7 +1700,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN46 ===")
+	add("=== END SCAN47 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1776,6 +1787,22 @@ local function threatRadius(model, fallback)
 		return math.max(fallback, math.max(hitbox.X, hitbox.Z) / 2 + 3)
 	end
 	return fallback
+end
+
+-- Setengah ukuran fisik hitbox (tepi kotak), TANPA padding +3 dan
+-- tanpa lantai fallback seperti threatRadius. threatRadius itu
+-- radius dodge (jarak aman dari gigitan mob); memakainya sebagai
+-- jarak berhenti farm membuat queen berhenti Radius+StrikeDist
+-- dari pusat mob (contoh Cricket: 6+4=10 stud) sehingga gigitan
+-- queen tidak sampai. Jarak serang harus dihitung dari tepi ini.
+local function hitboxHalf(model)
+	if model then
+		local hitbox = model:GetAttribute("HitboxSize")
+		if typeof(hitbox) == "Vector3" then
+			return math.max(hitbox.X, hitbox.Z) / 2
+		end
+	end
+	return 2
 end
 
 local function collectThreats(queenPos)
@@ -1956,19 +1983,23 @@ local function tryAutoBite()
 	if not humanoid or not root or humanoid.Health <= 0 then return end
 	local queenPos = root.Position
 
-	local nearest, nearestDist = nil, math.huge
+	local nearest, nearestDist, nearestGap = nil, math.huge, math.huge
 	for _, threat in ipairs(collectThreats(queenPos)) do
 		if type(threat.Target) == "number"
 			and string.match(threat.Name, "^NPC:") then
 			local delta = queenPos - threat.Position
 			local flatDist = Vector3.new(delta.X, 0, delta.Z).Magnitude
-			if math.abs(delta.Y) < 8 and flatDist < nearestDist then
-				nearest, nearestDist = threat, flatDist
+			local gap = flatDist - hitboxHalf(threat.Model)
+			if math.abs(delta.Y) < 8 and gap < nearestGap then
+				nearest, nearestDist, nearestGap = threat, flatDist, gap
 			end
 		end
 	end
 
-	if nearest and nearestDist < 9 and nearest.Target ~= nil then
+	-- Jarak gigit dihitung dari tepi hitbox, bukan pusat mob:
+	-- batas lama 9 stud dari pusat terlalu jauh untuk mob kecil
+	-- dan terlalu dekat untuk mob besar.
+	if nearest and nearestGap <= 3 and nearest.Target ~= nil then
 		state.LastAutoBite = os.clock()
 		state.ScriptBiting = true
 		pcall(function() networkerEvent:FireServer("Bite", true, nearest.Target, nearest.Position) end)
@@ -2012,7 +2043,7 @@ local function tryAutoAttack()
 		else
 			local delta = queenPos - threat.Position
 			local flatDist = Vector3.new(delta.X, 0, delta.Z).Magnitude
-			local hitbox = (threat.Radius or 4.5) + 2
+			local hitbox = hitboxHalf(threat.Model) + 3
 			if math.abs(delta.Y) < 8 and flatDist <= hitbox
 				and flatDist < nearestDist then
 				nearest, nearestDist = threat, flatDist
@@ -2050,7 +2081,7 @@ local function tryTriggerAttack()
 				addLog("TRIGGER lepas: target terlalu jauh")
 				return
 			end
-			if math.abs(delta.Y) < 8 and flatDist <= (threat.Radius or 4.5) + 6 then
+			if math.abs(delta.Y) < 8 and flatDist <= hitboxHalf(threat.Model) + 3 then
 				state.LastTriggerBite = os.clock()
 				state.ScriptBiting = true
 				pcall(function() networkerEvent:FireServer("Bite", true, threat.Target, threat.Position) end)
@@ -2298,7 +2329,9 @@ local function refreshEsp()
 				if dist <= radius + 1 then
 					box.Color3 = Color3.fromRGB(255, 60, 60)
 					if label then label.Text = text .. " [DI DALAM - KENA]" end
-				elseif dist <= radius + 7 then
+				elseif dist <= radius + 3 then
+					-- Dulu radius+7: label hijau "aman" muncul di
+					-- jarak 10 stud padahal gigitan tidak sampai.
 					box.Color3 = Color3.fromRGB(80, 255, 120)
 					if label then label.Text = text .. " [JARAK GIGIT AMAN]" end
 				else
@@ -2621,12 +2654,16 @@ local function tryAutoFarm()
 		return
 	end
 	state.FarmTargetName = mob.Name
-	-- Queen tetap di belakang mob (tidak mengorbit), di luar tepi
-	-- hitbox mob (Radius + StrikeDist, dibatasi +5) supaya tidak
-	-- lengket masuk badan mob. Gigitan tiap 0.85 dtk selaras
+	-- Queen tetap di belakang mob (tidak mengorbit), berhenti
+	-- StrikeDist stud di luar TEPI hitbox mob supaya gigitan
+	-- sampai tapi tidak lengket masuk badan mob. Dulu jaraknya
+	-- mob.Radius + StrikeDist, padahal Radius sudah berisi
+	-- setengah hitbox + padding dodge 3 (min 4.5), jadi queen
+	-- berhenti ~10 stud dari pusat Cricket dan gigitannya
+	-- tidak pernah kena. Gigitan tiap 0.85 dtk selaras
 	-- cooldown queen; spam 0.12 membuat server menolak gigitan.
-	local radius = mob.Radius or 4.5
-	local offsetDist = radius + math.min(state.StrikeDist, 5)
+	local half = hitboxHalf(mob.Model)
+	local offsetDist = half + math.clamp(state.StrikeDist, 0.5, 3.5)
 	local behind = Vector3.new(0, 1, 0)
 	if mob.Root then
 		local look = mob.Root.CFrame.LookVector
@@ -2638,12 +2675,18 @@ local function tryAutoFarm()
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.CFrame = CFrame.lookAt(mob.Position + behind, mob.Position)
 	local queenDist = (root.Position - mob.Position).Magnitude
-	if queenDist <= radius + 7
+	if queenDist <= half + 3.5
 		and os.clock() - state.LastFarmBite >= state.BiteInterval then
 		state.LastFarmBite = os.clock()
 		state.ScriptBiting = true
 		pcall(function() networkerEvent:FireServer("Bite", true, mob.Target, mob.Position) end)
 		state.ScriptBiting = false
+		-- Log berkala biar jarak farm bisa dicek dari COPY log
+		if os.clock() - (state.LastFarmLog or 0) >= 5 then
+			state.LastFarmLog = os.clock()
+			addLog(("FARM %s jarak=%.1f tepi=%.1f gap=%.1f"):format(
+				mob.Name, queenDist, half, queenDist - half))
+		end
 	end
 end
 
@@ -2911,4 +2954,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v46 siap.")
+addLog("Hub v47 siap.")
