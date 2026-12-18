@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v37 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v38 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -172,6 +172,9 @@ local state = {
 	Destroyed = false,
 	Dodge = false,
 	GodMode = false,
+	BossMode = false,
+	BossHealing = false,
+	LastBossBite = 0,
 	AutoBite = false,
 	AutoAttack = false,
 	TriggerAttack = true,
@@ -904,6 +907,7 @@ end
 local farmTab = tabFrames["DNA Farm"]
 local autoFarmButton = makeButton(farmTab, "AutoFarmButton", "DNA AUTO-FARM: OFF")
 local skipBossButton = makeButton(farmTab, "SkipBossButton", "SKIP BOSS: ON")
+local bossButton = makeButton(farmTab, "BossButton", "BOSS GODMODE: OFF")
 local autoBiteButton = makeButton(farmTab, "AutoBiteButton", "AUTOBITE DEKAT: OFF")
 local autoAttackButton = makeButton(farmTab, "AutoAttackButton", "AUTO ATTACK: OFF")
 local triggerButton = makeButton(farmTab, "TriggerButton", "TRIGGER ATTACK: ON")
@@ -1033,6 +1037,7 @@ local function refreshButtons()
 	end
 	paint(autoFarmButton, "DNA Auto-Farm", state.AutoFarm)
 	paint(skipBossButton, "Skip Boss", state.SkipBoss)
+	paint(bossButton, "Boss Godmode", state.BossMode)
 	paint(autoBiteButton, "Auto Bite", state.AutoBite)
 	paint(autoAttackButton, "Auto Attack", state.AutoAttack)
 	paint(triggerButton, "Trigger Attack", state.TriggerAttack)
@@ -1069,6 +1074,7 @@ end
 
 autoFarmButton.MouseButton1Click:Connect(function() toggle("AutoFarm", "DNA AUTO-FARM") end)
 skipBossButton.MouseButton1Click:Connect(function() toggle("SkipBoss", "SKIP BOSS") end)
+bossButton.MouseButton1Click:Connect(function() toggle("BossMode", "BOSS GODMODE") end)
 autoBiteButton.MouseButton1Click:Connect(function() toggle("AutoBite", "AUTOBITE") end)
 autoAttackButton.MouseButton1Click:Connect(function() toggle("AutoAttack", "AUTO ATTACK") end)
 triggerButton.MouseButton1Click:Connect(function()
@@ -1079,6 +1085,8 @@ triggerButton.MouseButton1Click:Connect(function()
 end)
 stopAll.MouseButton1Click:Connect(function()
 	state.AutoFarm = false
+	state.BossMode = false
+	state.BossHealing = false
 	state.AutoBite = false
 	state.AutoAttack = false
 	state.TriggerAttack = false
@@ -1202,7 +1210,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN37 + LOG ===")
+	add("=== Raise an Ant Colony SCAN38 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1291,7 +1299,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN37 ===")
+	add("=== END SCAN38 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -2122,6 +2130,56 @@ local function nearestNpcMob(queenPos)
 	return nearest, nearestDist
 end
 
+-- BOSS GODMODE: riset dari log lama menunjukkan HP dihitung server,
+-- jadi kebal sejati tidak ada. Yang bisa: queen melayang jauh di
+-- belakang+atas boss (di luar jangkauan gigitannya) sambil bite spam,
+-- dan mundur heal otomatis kalau HP turun.
+local function tryBossMode()
+	if not networkerEvent then return end
+	local _, humanoid, root = getQueen()
+	if not humanoid or not root or humanoid.Health <= 0 then return end
+	local hpFrac = humanoid.Health / humanoid.MaxHealth
+	if hpFrac < 0.45 then state.BossHealing = true end
+	if state.BossHealing then
+		if hpFrac > 0.9 then
+			state.BossHealing = false
+		else
+			local safe = state.SafePoint or (root.Position + Vector3.new(0, 80, 0))
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.CFrame = CFrame.new(safe + Vector3.new(0, 30, 0))
+			return
+		end
+	end
+	local boss, bossDist = nil, math.huge
+	for _, threat in ipairs(collectThreats(root.Position)) do
+		if string.sub(threat.Name, 1, 4) == "NPC:"
+			and type(threat.Target) == "number"
+			and isBossThreat(threat) then
+			local dist = (threat.Position - root.Position).Magnitude
+			if dist <= 400 and dist < bossDist then
+				boss, bossDist = threat, dist
+			end
+		end
+	end
+	if not boss then return end
+	local behind = Vector3.new(0, 18, 0)
+	if boss.Root then
+		local look = boss.Root.CFrame.LookVector
+		look = Vector3.new(look.X, 0, look.Z)
+		if look.Magnitude > 0.1 then
+			behind = -look.Unit * 14 + Vector3.new(0, 18, 0)
+		end
+	end
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.CFrame = CFrame.lookAt(boss.Position + behind, boss.Position)
+	if os.clock() - state.LastBossBite >= state.BiteInterval then
+		state.LastBossBite = os.clock()
+		state.ScriptBiting = true
+		pcall(function() networkerEvent:FireServer("Bite", true, boss.Target, boss.Position) end)
+		state.ScriptBiting = false
+	end
+end
+
 local function tryAutoFarm()
 	if not networkerEvent then return end
 	if os.clock() - state.LastFarmTick < 0.05 then return end
@@ -2337,7 +2395,9 @@ table.insert(state.Connections, RunService.Heartbeat:Connect(function()
 	if state.AutoAttack then
 		tryAutoAttack()
 	end
-	if state.AutoFarm then
+	if state.BossMode then
+		tryBossMode()
+	elseif state.AutoFarm then
 		tryAutoFarm()
 	end
 	if state.AutoBite then
@@ -2431,4 +2491,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v37 siap.")
+addLog("Hub v38 siap.")
