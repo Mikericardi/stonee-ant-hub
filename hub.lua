@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v36 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v37 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -1202,7 +1202,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN36 + LOG ===")
+	add("=== Raise an Ant Colony SCAN37 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1291,7 +1291,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN36 ===")
+	add("=== END SCAN37 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -2091,6 +2091,18 @@ local function isBossThreat(threat)
 	return false
 end
 
+local function playerNearPosition(pos, radius)
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player and other.Character then
+			local otherPos = modelPosition(other.Character)
+			if otherPos and (otherPos - pos).Magnitude <= radius then
+				return other
+			end
+		end
+	end
+	return nil
+end
+
 local function nearestNpcMob(queenPos)
 	local nearest, nearestDist = nil, math.huge
 	for _, threat in ipairs(collectThreats(queenPos)) do
@@ -2100,7 +2112,8 @@ local function nearestNpcMob(queenPos)
 			if not (state.SkipBoss and isBossThreat(threat))
 				and not string.find(string.lower(species), "assassin") then
 				local dist = (threat.Position - queenPos).Magnitude
-				if dist <= 300 and dist < nearestDist then
+				if dist <= 300 and dist < nearestDist
+					and not playerNearPosition(threat.Position, 70) then
 					nearest, nearestDist = threat, dist
 				end
 			end
@@ -2121,7 +2134,12 @@ local function tryAutoFarm()
 			if threat.Name == "NPC:" .. tostring(state.FarmTargetName)
 				and type(threat.Target) == "number" then
 				local d = (threat.Position - root.Position).Magnitude
-				if d <= 300 then mob, dist = threat, d end
+				if d <= 300 and not playerNearPosition(threat.Position, 70) then
+					mob, dist = threat, d
+				elseif playerNearPosition(threat.Position, 70) then
+					addLog("FARM hindar: player dekat mob, pindah target")
+					state.FarmTargetName = nil
+				end
 				break
 			end
 		end
@@ -2413,4 +2431,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v36 siap.")
+addLog("Hub v37 siap.")
