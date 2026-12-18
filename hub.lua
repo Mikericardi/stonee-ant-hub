@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v34 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v35 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -1172,7 +1172,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN34 + LOG ===")
+	add("=== Raise an Ant Colony SCAN35 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1261,7 +1261,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN34 ===")
+	add("=== END SCAN35 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -2059,7 +2059,9 @@ local function nearestNpcMob(queenPos)
 	local nearest, nearestDist = nil, math.huge
 	for _, threat in ipairs(collectThreats(queenPos)) do
 		if string.sub(threat.Name, 1, 4) == "NPC:" then
-			if not (state.SkipBoss and isBossThreat(threat)) then
+			local species = npcSpeciesName(threat.Model)
+			if not (state.SkipBoss and isBossThreat(threat))
+				and not string.find(string.lower(species), "assassin") then
 				local dist = (threat.Position - queenPos).Magnitude
 				if dist < nearestDist then
 					nearest, nearestDist = threat, dist
@@ -2082,14 +2084,18 @@ local function tryAutoFarm()
 		return
 	end
 	state.FarmTargetName = mob.Name
-	-- Seperti awal: queen teleport mengorbit mob di Strike Dist
-	-- sambil menggigit terus (Bite Speed 0.12)
-	state.FarmAngle = state.FarmAngle + 0.35
-	local orbit = mob.Position + Vector3.new(
-		math.cos(state.FarmAngle) * state.StrikeDist, 1,
-		math.sin(state.FarmAngle) * state.StrikeDist)
+	-- Queen tetap di belakang mob (tidak mengorbit) sambil
+	-- menggigit terus (Bite Speed 0.12)
+	local behind = Vector3.new(0, 1, 0)
+	if mob.Root then
+		local look = mob.Root.CFrame.LookVector
+		look = Vector3.new(look.X, 0, look.Z)
+		if look.Magnitude > 0.1 then
+			behind = -look.Unit * state.StrikeDist + Vector3.new(0, 1, 0)
+		end
+	end
 	root.AssemblyLinearVelocity = Vector3.zero
-	root.CFrame = CFrame.lookAt(orbit, mob.Position)
+	root.CFrame = CFrame.lookAt(mob.Position + behind, mob.Position)
 	if os.clock() - state.LastFarmBite >= state.BiteInterval then
 		state.LastFarmBite = os.clock()
 		state.ScriptBiting = true
@@ -2356,4 +2362,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v34 siap.")
+addLog("Hub v35 siap.")
