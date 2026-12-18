@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v47 (keyless, UI Obsidian + atas Rayfield) by Stonee
+-- Raise an Ant Colony - Hub v48 (keyless, UI Obsidian + atas Rayfield) by Stonee
 -- Perbaikan v47: farm DNA berhenti terlalu jauh dari mob (queen
 -- ~10 stud dari pusat Cricket, gigitan tidak sampai). Penyebabnya
 -- jarak berhenti memakai mob.Radius (radius dodge = setengah
@@ -8,6 +8,18 @@
 -- 2.0, slider 0.5-3.5) di luar tepi, dan batas gigit AutoBite /
 -- Auto Attack / Trigger / label ESP hijau diselaraskan ke
 -- tepi + 3 stud.
+-- Perbaikan v48: farm DNA hanya memindah visual queen (snap
+-- root.CFrame ke belakang mob) tanpa PivotTo/laporan "Here", jadi
+-- posisi queen di server tetap di tempat farm dinyalakan dan
+-- damage tidak masuk. Sekarang farm pindah seperti teleportTo
+-- (PivotTo + "Here", hop <=60 studs tiap 0,28 dtk untuk jarak
+-- jauh) dan baru menggigit setelah tiba + settle 0,3 dtk. Timer
+-- gigitan semua fitur disatukan (state.LastBite) supaya gigitan
+-- tidak lebih rapat dari cooldown queen. Perbandingan nama
+-- target farm yang dobel awalan "NPC:" juga diperbaiki.
+-- AutoRotate dimatikan selama farm (dipulihkan saat farm mati)
+-- supaya humanoid/joystick tidak melawan lookAt ke mob yang
+-- membuat karakter ngeblink dan kamera menghadap ke belakang.
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -81,7 +93,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45", "StoneeAntHubV46", "StoneeAntHubV47" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45", "StoneeAntHubV46", "StoneeAntHubV47", "StoneeAntHubV48" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -175,7 +187,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV47] " .. text)
+	print("[AntHubV48] " .. text)
 end
 
 local state = {
@@ -184,17 +196,13 @@ local state = {
 	GodMode = false,
 	BossMode = false,
 	BossHealing = false,
-	LastBossBite = 0,
 	AutoBite = false,
 	AutoAttack = false,
 	TriggerAttack = true,
 	TriggerTarget = nil,
 	TriggerName = nil,
-	LastTriggerBite = 0,
 	ScriptBiting = false,
 	Ended = false,
-	LastAutoAttack = 0,
-	LastAutoBite = 0,
 	LastAutoBiteScan = 0,
 	LastDodge = 0,
 	LastThreatScan = 0,
@@ -204,6 +212,10 @@ local state = {
 	AutoFarm = false,
 	StrikeDist = 2.0, -- jarak root queen ke tepi hitbox mob saat farm (bukan ke pusat mob)
 	BiteInterval = 0.85, -- selaras cooldown gigitan queen (~0.8+0.05); spam 0.12 membuat server menolak gigitan farm & manual
+	LastBite = 0, -- timer gigitan bersama semua fitur
+	LastFarmMove = 0,
+	LastFarmHere = 0,
+	FarmArrivedAt = nil,
 	DodgeOnDamage = false,
 	SkipBoss = true,
 	FarmAngle = 0,
@@ -212,7 +224,6 @@ local state = {
 	FarmStuckSince = 0,
 	FarmSpeed = 16,
 	LastFarmTick = 0,
-	LastFarmBite = 0,
 	TeleportGen = 0,
 	FarmTargetName = nil,
 	AutoHatch = false,
@@ -256,7 +267,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV47 = state
+env.StoneeAntHubV48 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -275,6 +286,23 @@ for _, remote in ipairs({ networkerEvent, networkerFunction }) do
 	if remote then
 		shared.RemotesV3[remote] = true
 	end
+end
+
+-- Satu timer gigitan bersama untuk semua fitur (farm, Auto Bite,
+-- Auto Attack, Trigger, Boss). Dulu tiap fitur punya timer 0,85 dtk
+-- sendiri, jadi menyalakan dua fitur bareng bisa mengirim gigitan
+-- lebih rapat dari cooldown queen dan ditolak server.
+local function biteReady()
+	return os.clock() - (state.LastBite or 0) >= state.BiteInterval
+end
+
+local function fireBite(target, position)
+	if not networkerEvent or not biteReady() then return false end
+	state.LastBite = os.clock()
+	state.ScriptBiting = true
+	pcall(function() networkerEvent:FireServer("Bite", true, target, position) end)
+	state.ScriptBiting = false
+	return true
 end
 
 -- Hook outgoing: tahan "Here" (NOHERE) + log terfilter
@@ -311,7 +339,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV47] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
+		warn("[AntHubV48] hook gagal, NOHERE/LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -448,7 +476,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV47Gui"
+gui.Name = "StoneeAntHubV48Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -524,7 +552,7 @@ local function refreshHp()
 	end
 end
 
--- Panel hub v47: badan Obsidian (hitam pekat, sidebar status,
+-- Panel hub v48: badan Obsidian (hitam pekat, sidebar status,
 -- groupbox, checkbox) + atas Rayfield (title bar hitam, tombol
 -- ikon garis search/settings/minimise/close, tab pill berikon).
 -- Drag BENAR-BENAR bebas: tanpa clamp, panel boleh keluar layar.
@@ -719,8 +747,11 @@ closeButton.MouseButton1Click:Connect(function()
 	shared.LogV3 = false
 	shared.StopHere = false
 	local _, humanoid, root = getQueen()
-	if humanoid and state.OriginalWalkSpeed then
-		humanoid.WalkSpeed = state.OriginalWalkSpeed
+	if humanoid then
+		humanoid.AutoRotate = true
+		if state.OriginalWalkSpeed then
+			humanoid.WalkSpeed = state.OriginalWalkSpeed
+		end
 	end
 	if root then
 		root.AssemblyLinearVelocity = Vector3.zero
@@ -946,7 +977,7 @@ local sidebarSettingsButton = sidebarRow("UI Settings", 94)
 -- headerCopyButton: tombol Copy Log di sidebar (handler di bawah)
 local headerCopyButton = sidebarRow("Copy Log", 124)
 
-local versionLabel = label(sidebar, "version: v47", UDim2.new(1, 0, 0, 16),
+local versionLabel = label(sidebar, "version: v48", UDim2.new(1, 0, 0, 16),
 	UDim2.new(0, 0, 1, -22), Enum.Font.Gotham, 11,
 	Color3.fromRGB(130, 130, 140), Enum.TextXAlignment.Center)
 -- Sembunyikan label versi kalau sidebar terlalu pendek (layar
@@ -1398,7 +1429,15 @@ local function toggle(field, labelText)
 	refreshButtons()
 end
 
-autoFarmButton.MouseButton1Click:Connect(function() toggle("AutoFarm", "DNA AUTO-FARM") end)
+autoFarmButton.MouseButton1Click:Connect(function()
+	toggle("AutoFarm", "DNA AUTO-FARM")
+	if not state.AutoFarm then
+		state.FarmTargetName = nil
+		state.FarmArrivedAt = nil
+		local _, humanoid = getQueen()
+		if humanoid then humanoid.AutoRotate = true end
+	end
+end)
 skipBossButton.MouseButton1Click:Connect(function() toggle("SkipBoss", "SKIP BOSS") end)
 hindariButton.MouseButton1Click:Connect(function()
 	addLog("Hindari Player selalu aktif saat DNA Auto-Farm (mob dengan player dekat dilewati/ditinggalkan).")
@@ -1429,11 +1468,13 @@ local function stopAllAction()
 	state.Fly = false
 	state.FlyUp, state.FlyDown = false, false
 	state.FarmTargetName = nil
+	state.FarmArrivedAt = nil
 	state.Sky, state.GodMode, state.AutoHatch = false, false, false
 	state.MoveNestRaid, state.Flee, state.Noclip = false, false, false
 	state.DodgeOnDamage, state.EspFood, state.AutoFood = false, false, false
 	shared.LogV3 = false
-	local _, _, stopRoot = getQueen()
+	local _, stopHumanoid, stopRoot = getQueen()
+	if stopHumanoid then stopHumanoid.AutoRotate = true end
 	if stopRoot then
 		stopRoot.AssemblyLinearVelocity = Vector3.zero
 		stopRoot.AssemblyAngularVelocity = Vector3.zero
@@ -1611,7 +1652,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN47 + LOG ===")
+	add("=== Raise an Ant Colony SCAN48 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1700,7 +1741,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN47 ===")
+	add("=== END SCAN48 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1902,7 +1943,7 @@ local function tryDodge()
 		-- Saat farm, mob target memang didekati: jangan dodge darinya,
 		-- dodge teleport inilah yang membuat queen terlihat blink
 		if state.AutoFarm and state.FarmTargetName
-			and threat.Name == "NPC:" .. tostring(state.FarmTargetName) then
+			and threat.Name == state.FarmTargetName then
 			continue
 		end
 		local delta = queenPos - threat.Position
@@ -1975,7 +2016,7 @@ end
 -- pemain hanya diserang lewat Trigger Attack dari gigitan manual.
 local function tryAutoBite()
 	if not networkerEvent then return end
-	if os.clock() - state.LastAutoBite < 0.85 then return end
+	if not biteReady() then return end
 	if os.clock() - state.LastAutoBiteScan < 0.15 then return end
 	state.LastAutoBiteScan = os.clock()
 
@@ -1999,11 +2040,8 @@ local function tryAutoBite()
 	-- Jarak gigit dihitung dari tepi hitbox, bukan pusat mob:
 	-- batas lama 9 stud dari pusat terlalu jauh untuk mob kecil
 	-- dan terlalu dekat untuk mob besar.
-	if nearest and nearestGap <= 3 and nearest.Target ~= nil then
-		state.LastAutoBite = os.clock()
-		state.ScriptBiting = true
-		pcall(function() networkerEvent:FireServer("Bite", true, nearest.Target, nearest.Position) end)
-		state.ScriptBiting = false
+	if nearest and nearestGap <= 3 and nearest.Target ~= nil
+		and fireBite(nearest.Target, nearest.Position) then
 		if shared.LogV3 then
 			addLog(("AUTOBITE %s target=%s jarak=%.1f"):format(
 				nearest.Name, tostring(nearest.Target), nearestDist))
@@ -2028,7 +2066,7 @@ end
 -- tidak menyerang koloni sendiri, sekutu, atau pihak netral
 local function tryAutoAttack()
 	if not networkerEvent then return end
-	if os.clock() - state.LastAutoAttack < 0.85 then return end
+	if not biteReady() then return end
 	local _, humanoid, root = getQueen()
 	if not humanoid or not root or humanoid.Health <= 0 then return end
 	local queenPos = root.Position
@@ -2050,11 +2088,8 @@ local function tryAutoAttack()
 			end
 		end
 	end
-	if nearest and nearest.Target ~= nil then
-		state.LastAutoAttack = os.clock()
-		state.ScriptBiting = true
-		pcall(function() networkerEvent:FireServer("Bite", true, nearest.Target, nearest.Position) end)
-		state.ScriptBiting = false
+	if nearest and nearest.Target ~= nil
+		and fireBite(nearest.Target, nearest.Position) then
 		if shared.LogV3 then
 			addLog(("AUTO ATTACK %s jarak=%.1f"):format(nearest.Name, nearestDist))
 		end
@@ -2068,7 +2103,7 @@ local function tryTriggerAttack()
 	if os.clock() - (state.LastTriggerScan or 0) < 0.1 then return end
 	state.LastTriggerScan = os.clock()
 	if not networkerEvent then return end
-	if os.clock() - state.LastTriggerBite < 0.85 then return end
+	if not biteReady() then return end
 	local _, humanoid, root = getQueen()
 	if not humanoid or not root or humanoid.Health <= 0 then return end
 	local queenPos = root.Position
@@ -2082,10 +2117,7 @@ local function tryTriggerAttack()
 				return
 			end
 			if math.abs(delta.Y) < 8 and flatDist <= hitboxHalf(threat.Model) + 3 then
-				state.LastTriggerBite = os.clock()
-				state.ScriptBiting = true
-				pcall(function() networkerEvent:FireServer("Bite", true, threat.Target, threat.Position) end)
-				state.ScriptBiting = false
+				fireBite(threat.Target, threat.Position)
 			end
 			return
 		end
@@ -2108,6 +2140,8 @@ do
 				and args[1] == "Bite" and args[3] ~= nil
 				and not state.ScriptBiting and state.TriggerAttack
 				and not state.Ended and not state.Destroyed then
+				-- Gigitan manual juga memakai cooldown queen yang sama
+				state.LastBite = os.clock()
 				state.TriggerTarget = args[3]
 				state.TriggerName = tostring(args[3])
 				addLog("TRIGGER terkunci ke " .. state.TriggerName)
@@ -2619,24 +2653,27 @@ local function tryBossMode()
 		or (boss.Position + Vector3.new(0, -14, 0))
 	root.AssemblyLinearVelocity = Vector3.zero
 	root.CFrame = CFrame.lookAt(spot, boss.Position)
-	if os.clock() - state.LastBossBite >= state.BiteInterval then
-		state.LastBossBite = os.clock()
-		state.ScriptBiting = true
-		pcall(function() networkerEvent:FireServer("Bite", true, boss.Target, boss.Position) end)
-		state.ScriptBiting = false
-	end
+	fireBite(boss.Target, boss.Position)
 end
 
 local function tryAutoFarm()
 	if not networkerEvent then return end
 	if os.clock() - state.LastFarmTick < 0.05 then return end
 	state.LastFarmTick = os.clock()
-	local _, humanoid, root = getQueen()
+	local character, humanoid, root = getQueen()
 	if not humanoid or not root or humanoid.Health <= 0 then return end
+	-- Matikan AutoRotate selama farm: kalau menyala, humanoid dan
+	-- joystick ikut memutar queen melawan lookAt ke mob tiap tick,
+	-- hasilnya karakter ngeblink dan kamera terasa menghadap
+	-- ke belakang. Dipulihkan saat farm dimatikan/STOP ALL/X.
+	humanoid.AutoRotate = false
 	local mob, dist = nearestNpcMob(root.Position)
 	if state.FarmTargetName and mob and mob.Name ~= state.FarmTargetName then
 		for _, threat in ipairs(collectThreats(root.Position)) do
-			if threat.Name == "NPC:" .. tostring(state.FarmTargetName)
+			-- FarmTargetName sudah termasuk awalan "NPC:" dari
+			-- threat.Name; dulu dibandingkan dengan "NPC:" tambahan
+			-- sehingga target lengket tidak pernah ketemu lagi.
+			if threat.Name == state.FarmTargetName
 				and type(threat.Target) == "number" then
 				local d = (threat.Position - root.Position).Magnitude
 				if d <= 300 and not playerNearPosition(threat.Position, 70) then
@@ -2651,17 +2688,16 @@ local function tryAutoFarm()
 	end
 	if not mob then
 		state.FarmTargetName = nil
+		state.FarmArrivedAt = nil
 		return
+	end
+	if state.FarmTargetName ~= mob.Name then
+		state.FarmArrivedAt = nil
 	end
 	state.FarmTargetName = mob.Name
 	-- Queen tetap di belakang mob (tidak mengorbit), berhenti
 	-- StrikeDist stud di luar TEPI hitbox mob supaya gigitan
-	-- sampai tapi tidak lengket masuk badan mob. Dulu jaraknya
-	-- mob.Radius + StrikeDist, padahal Radius sudah berisi
-	-- setengah hitbox + padding dodge 3 (min 4.5), jadi queen
-	-- berhenti ~10 stud dari pusat Cricket dan gigitannya
-	-- tidak pernah kena. Gigitan tiap 0.85 dtk selaras
-	-- cooldown queen; spam 0.12 membuat server menolak gigitan.
+	-- sampai tapi tidak lengket masuk badan mob.
 	local half = hitboxHalf(mob.Model)
 	local offsetDist = half + math.clamp(state.StrikeDist, 0.5, 3.5)
 	local behind = Vector3.new(0, 1, 0)
@@ -2672,15 +2708,62 @@ local function tryAutoFarm()
 			behind = -look.Unit * offsetDist + Vector3.new(0, 1, 0)
 		end
 	end
-	root.AssemblyLinearVelocity = Vector3.zero
-	root.CFrame = CFrame.lookAt(mob.Position + behind, mob.Position)
+	local spot = mob.Position + behind
+
+	-- PENTING: jangan snap root.CFrame langsung ke spot. Server
+	-- menolak lompatan besar antar laporan "Here" (lihat
+	-- teleportTo): visual queen memang pindah ke belakang mob,
+	-- tapi posisi queen di server tetap di tempat farm dinyalakan,
+	-- jadi gigitan divalidasi dari posisi lama dan damage tidak
+	-- masuk. Pindah seperti teleportTo: PivotTo + laporkan
+	-- "Here", dan untuk jarak jauh hop bertahap <=60 studs tiap
+	-- 0,28 dtk seirama laporan Here game (tiap 0,25 dtk).
+	local function placeQueen(pos)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+		local cf = CFrame.lookAt(pos, mob.Position)
+		if character and character.PivotTo then
+			character:PivotTo(cf)
+		else
+			root.CFrame = cf
+		end
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+	local function reportHere(force)
+		if force or os.clock() - (state.LastFarmHere or 0) >= 0.25 then
+			state.LastFarmHere = os.clock()
+			pcall(function() networkerEvent:FireServer("Here", true) end)
+		end
+	end
+
+	local travel = spot - root.Position
+	local travelDist = travel.Magnitude
+	if travelDist > 12 then
+		-- Masih perjalanan: belum menggigit sampai benar-benar
+		-- tiba dan posisi baru diterima server.
+		state.FarmArrivedAt = nil
+		if os.clock() - (state.LastFarmMove or 0) < 0.28 then return end
+		state.LastFarmMove = os.clock()
+		local step = math.min(travelDist, 60)
+		placeQueen(root.Position + travel.Unit * step)
+		reportHere(true)
+		addLog(("FARM menuju %s, sisa %.0f studs"):format(
+			mob.Name, math.max(0, travelDist - step)))
+		return
+	end
+
+	-- Sudah dekat: tahan posisi di belakang mob dan laporkan
+	-- "Here" berkala supaya server mengunci posisi baru ini
+	-- (settle seperti di teleportTo).
+	placeQueen(spot)
+	reportHere(false)
+	if not state.FarmArrivedAt then
+		state.FarmArrivedAt = os.clock()
+	end
 	local queenDist = (root.Position - mob.Position).Magnitude
-	if queenDist <= half + 3.5
-		and os.clock() - state.LastFarmBite >= state.BiteInterval then
-		state.LastFarmBite = os.clock()
-		state.ScriptBiting = true
-		pcall(function() networkerEvent:FireServer("Bite", true, mob.Target, mob.Position) end)
-		state.ScriptBiting = false
+	local settled = os.clock() - state.FarmArrivedAt >= 0.3
+	if settled and queenDist <= half + 3.5
+		and fireBite(mob.Target, mob.Position) then
 		-- Log berkala biar jarak farm bisa dicek dari COPY log
 		if os.clock() - (state.LastFarmLog or 0) >= 5 then
 			state.LastFarmLog = os.clock()
@@ -2954,4 +3037,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v47 siap.")
+addLog("Hub v48 siap.")
