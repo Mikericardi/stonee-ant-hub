@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v41 (keyless, UI gaya Naturo) by Stonee
+-- Raise an Ant Colony - Hub v42 (keyless, UI gaya Naturo) by Stonee
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -477,44 +477,44 @@ local function refreshHp()
 end
 
 -- Panel hub 4 tab gaya video: gelap ungu, toggle hijau
-local PURPLE = Color3.fromRGB(147, 217, 248) -- biru langit Naturo
+local PURPLE = Color3.fromRGB(232, 163, 61) -- amber aksen tunggal
 local GREEN = Color3.fromRGB(210, 210, 215)
-local OFF_BG = Color3.fromRGB(21, 31, 43)
+local OFF_BG = Color3.fromRGB(30, 28, 25)
 
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.Size = UDim2.new(0, 240, 0, 400)
 panel.Position = UDim2.new(0, 8, 0, 62)
-panel.BackgroundColor3 = Color3.fromRGB(11, 17, 25)
+panel.BackgroundColor3 = Color3.fromRGB(20, 19, 17)
 panel.BackgroundTransparency = 0.05
 panel.BorderSizePixel = 0
 panel.Parent = gui
 
 local panelCorner = Instance.new("UICorner")
-panelCorner.CornerRadius = UDim.new(0, 14)
+panelCorner.CornerRadius = UDim.new(0, 8)
 panelCorner.Parent = panel
 
 local panelStroke = Instance.new("UIStroke")
 panelStroke.Color = PURPLE
 panelStroke.Thickness = 1
-panelStroke.Color = Color3.fromRGB(38, 50, 66)
+panelStroke.Color = Color3.fromRGB(62, 57, 50)
 panelStroke.Parent = panel
 
 -- Pegangan geser di paling atas panel: seret dari sini ke mana saja
 local dragHandle = Instance.new("TextLabel")
 dragHandle.Name = "DragHandle"
-dragHandle.Size = UDim2.new(1, 0, 0, 22)
+dragHandle.Size = UDim2.new(1, 0, 0, 46)
 dragHandle.Position = UDim2.new(0, 0, 0, 0)
-dragHandle.BackgroundColor3 = Color3.fromRGB(27, 42, 58)
-dragHandle.BackgroundTransparency = 0.15
+dragHandle.BackgroundColor3 = Color3.fromRGB(26, 24, 21)
+dragHandle.BackgroundTransparency = 0
 dragHandle.TextColor3 = Color3.fromRGB(242, 246, 250)
 dragHandle.Font = Enum.Font.GothamBold
 dragHandle.TextXAlignment = Enum.TextXAlignment.Left
-dragHandle.TextSize = 13
-dragHandle.Text = "  Ant Colony  -  Control Panel"
+dragHandle.TextSize = 15
+dragHandle.Text = "   STONEE HUB"
 dragHandle.Parent = panel
 local dragCorner = Instance.new("UICorner")
-dragCorner.CornerRadius = UDim.new(0, 14)
+dragCorner.CornerRadius = UDim.new(0, 8)
 dragCorner.Parent = dragHandle
 
 local title = Instance.new("TextLabel")
@@ -544,8 +544,8 @@ subtitle.Parent = panel
 local function headerButton(name, text, xOffset, color)
 	local button = Instance.new("TextButton")
 	button.Name = name
-	button.Size = UDim2.new(0, 30, 0, 30)
-	button.Position = UDim2.new(1, xOffset, 0, 28)
+	button.Size = UDim2.new(0, 34, 0, 34)
+	button.Position = UDim2.new(1, xOffset, 0, 6)
 	button.BackgroundColor3 = color
 	button.TextColor3 = Color3.fromRGB(255, 255, 255)
 	button.Font = Enum.Font.GothamBold
@@ -553,23 +553,27 @@ local function headerButton(name, text, xOffset, color)
 	button.Text = text
 	button.Parent = panel
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
+	corner.CornerRadius = UDim.new(0, 6)
 	corner.Parent = button
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(72, 66, 57)
+	stroke.Thickness = 1
+	stroke.Parent = button
 	return button
 end
 
-local headerCopyButton = headerButton("HeaderCopy", "COPY", -128, Color3.fromRGB(45, 45, 50))
-headerCopyButton.Size = UDim2.new(0, 52, 0, 30)
+local headerCopyButton = headerButton("HeaderCopy", "COPY", -130, Color3.fromRGB(38, 35, 31))
+headerCopyButton.Size = UDim2.new(0, 48, 0, 34)
 headerCopyButton.TextSize = 11
-local minimizeButton = headerButton("Minimize", "-", -72, Color3.fromRGB(35, 35, 38))
-local closeButton = headerButton("Close", "X", -38, Color3.fromRGB(190, 45, 55))
+local minimizeButton = headerButton("Minimize", "—", -76, Color3.fromRGB(38, 35, 31))
+local closeButton = headerButton("Close", "✕", -42, Color3.fromRGB(122, 36, 32))
 
 -- Tombol melayang untuk membuka menu lagi
 local floatButton = Instance.new("TextButton")
 floatButton.Name = "FloatOpen"
 floatButton.Size = UDim2.new(0, 54, 0, 54)
 floatButton.Position = UDim2.new(0, 12, 0.5, -27)
-floatButton.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+floatButton.BackgroundColor3 = Color3.fromRGB(20, 19, 17)
 floatButton.TextColor3 = PURPLE
 floatButton.Font = Enum.Font.GothamBlack
 floatButton.TextSize = 14
@@ -726,8 +730,8 @@ for i, tabName in ipairs(tabNames) do
 	local button = Instance.new("TextButton")
 	button.Name = "Tab_" .. tabName
 	button.Size = UDim2.new(0.25, -10, 0, 30)
-	button.Position = UDim2.new((i - 1) * 0.25, 8, 0, 58)
-	button.BackgroundColor3 = Color3.fromRGB(24, 24, 26)
+	button.Position = UDim2.new((i - 1) * 0.25, 8, 0, 54)
+	button.BackgroundColor3 = Color3.fromRGB(20, 19, 17)
 	button.TextColor3 = Color3.fromRGB(220, 220, 235)
 	button.Font = Enum.Font.GothamBold
 	button.TextSize = 11
@@ -765,9 +769,9 @@ local function selectTab(tabName)
 	activeTab = tabName
 	for name, button in pairs(tabButtons) do
 		button.BackgroundColor3 = name == tabName
-			and Color3.fromRGB(30, 61, 87) or Color3.fromRGB(17, 26, 37)
+			and Color3.fromRGB(38, 35, 31) or Color3.fromRGB(20, 19, 17)
 		button.TextColor3 = name == tabName
-			and Color3.fromRGB(168, 223, 248) or Color3.fromRGB(199, 208, 218)
+			and Color3.fromRGB(232, 163, 61) or Color3.fromRGB(168, 162, 152)
 		tabFrames[name].Visible = name == tabName
 	end
 end
@@ -786,7 +790,7 @@ local function makeButton(parent, name, text)
 	local button = Instance.new("TextButton")
 	button.Name = name
 	button.LayoutOrder = nextOrder(parent)
-	button.Size = UDim2.new(1, -4, 0, 44)
+	button.Size = UDim2.new(1, -4, 0, 46)
 	button.BackgroundColor3 = OFF_BG
 	button.BackgroundTransparency = 0
 	button.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -809,10 +813,26 @@ local function makeButton(parent, name, text)
 	local keyCorner = Instance.new("UICorner")
 	keyCorner.CornerRadius = UDim.new(0, 5)
 	keyCorner.Parent = keyPill
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 6)
+	rowCorner.Parent = button
+	local rowStroke = Instance.new("UIStroke")
+	rowStroke.Color = Color3.fromRGB(52, 48, 42)
+	rowStroke.Thickness = 1
+	rowStroke.Parent = button
+	local accent = Instance.new("Frame")
+	accent.Name = "AccentBar"
+	accent.Size = UDim2.new(0, 3, 1, -12)
+	accent.Position = UDim2.new(0, 0, 0.5, 0)
+	accent.AnchorPoint = Vector2.new(0, 0.5)
+	accent.BackgroundColor3 = PURPLE
+	accent.BorderSizePixel = 0
+	accent.Visible = false
+	accent.Parent = button
 	local pill = Instance.new("Frame")
 	pill.Name = "SwitchPill"
-	pill.Size = UDim2.new(0, 62, 0, 24)
-	pill.Position = UDim2.new(1, -70, 0.5, -12)
+	pill.Size = UDim2.new(0, 54, 0, 24)
+	pill.Position = UDim2.new(1, -62, 0.5, -12)
 	pill.BackgroundColor3 = Color3.fromRGB(55, 55, 60)
 	pill.BorderSizePixel = 0
 	pill.Parent = button
@@ -938,7 +958,7 @@ local footer = Instance.new("Frame")
 footer.Name = "Footer"
 footer.Size = UDim2.new(1, -16, 0, 30)
 footer.Position = UDim2.new(0, 8, 1, -38)
-footer.BackgroundColor3 = Color3.fromRGB(17, 26, 37)
+footer.BackgroundColor3 = Color3.fromRGB(26, 24, 21)
 footer.BorderSizePixel = 0
 footer.Parent = panel
 local footerCorner = Instance.new("UICorner")
@@ -1019,15 +1039,17 @@ local function refreshButtons()
 	button.BackgroundTransparency = 0
 		button.TextColor3 = on and Color3.fromRGB(255, 255, 255)
 			or Color3.fromRGB(200, 200, 205)
+		local accent = button:FindFirstChild("AccentBar")
+		if accent then accent.Visible = on end
 		local pill = button:FindFirstChild("SwitchPill")
 		if pill then
 			pill.BackgroundColor3 = on and PURPLE
-				or Color3.fromRGB(29, 40, 54)
+				or Color3.fromRGB(52, 48, 42)
 			local pillText = pill:FindFirstChild("PillText")
 			if pillText then
 				pillText.Text = on and "ON" or "OFF"
-				pillText.TextColor3 = on and Color3.fromRGB(16, 32, 47)
-					or Color3.fromRGB(147, 161, 177)
+				pillText.TextColor3 = on and Color3.fromRGB(26, 20, 10)
+					or Color3.fromRGB(168, 162, 152)
 			end
 			local knob = pill:FindFirstChild("Knob")
 			if knob then
@@ -1048,7 +1070,7 @@ local function refreshButtons()
 		local actionPill = actionButton:FindFirstChild("SwitchPill")
 		if actionPill then actionPill.Visible = false end
 	end
-	tpNestButton.BackgroundColor3 = Color3.fromRGB(30, 61, 87)
+	tpNestButton.BackgroundColor3 = Color3.fromRGB(74, 54, 24)
 	safeButton.Text = state.SafePoint and "  SAFE ✓ (reset)" or "  SET SAFE"
 	safeButton.BackgroundColor3 = state.SafePoint and GREEN or OFF_BG
 	paint(espQueenButton, "ESP QUEEN", state.EspQueen)
@@ -1060,7 +1082,7 @@ local function refreshButtons()
 	speedValueLabel.Text = state.SpeedValue and tostring(state.SpeedValue) or "Normal"
 	paint(flyButton, "FLY", state.Fly)
 	paint(logButton, "LOG", shared.LogV3)
-	copyButton.BackgroundColor3 = Color3.fromRGB(30, 61, 87)
+	copyButton.BackgroundColor3 = Color3.fromRGB(74, 54, 24)
 	flyUpButton.Visible = state.Fly
 	flyDownButton.Visible = state.Fly
 	if not state.Fly then
@@ -2563,4 +2585,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v41 siap.")
+addLog("Hub v42 siap.")
