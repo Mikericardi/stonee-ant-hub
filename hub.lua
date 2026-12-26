@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v49 (keyless, UI Obsidian + atas Rayfield) by Stonee
+-- Raise an Ant Colony - Hub v50 (keyless, UI Obsidian + atas Rayfield) by Stonee
 -- Perbaikan v47: farm DNA berhenti terlalu jauh dari mob (queen
 -- ~10 stud dari pusat Cricket, gigitan tidak sampai). Penyebabnya
 -- jarak berhenti memakai mob.Radius (radius dodge = setengah
@@ -30,6 +30,12 @@
 -- ESP Food, Auto Food, Auto Hatch, GodMode (non-boss), Sky,
 -- Flee, Dodge/Dodge on Damage, NOHERE, Noclip, Army Orders,
 -- Anti AFK, Auto Quest, dan Move Nest Raid.
+-- v50: label ESP Queen memakai nama pemilik nest (OwnerName,
+-- dicocokkan lewat OwnerId = UserId), bukan username akun.
+-- Toggle baru ESP Dungeon: label pintu masuk ruang bawah tanah,
+-- dikenali dari ProximityPrompt "Masuk ke ruang bawah tanah"
+-- (pindai workspace di-cache 10 dtk, label saja tanpa
+-- Highlight). COPY log sekarang ikut mendaftar ProximityPrompt.
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -103,7 +109,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45", "StoneeAntHubV46", "StoneeAntHubV47", "StoneeAntHubV48", "StoneeAntHubV49" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45", "StoneeAntHubV46", "StoneeAntHubV47", "StoneeAntHubV48", "StoneeAntHubV49", "StoneeAntHubV50" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -196,7 +202,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV49] " .. text)
+	print("[AntHubV50] " .. text)
 end
 
 local state = {
@@ -227,6 +233,7 @@ local state = {
 	EspNpc = false,
 	EspHp = true,
 	EspHitbox = false,
+	EspDungeon = false,
 	LockPill = false, -- kunci posisi pill Show Stonee Hub
 	EspObjects = {},
 	LastEspRefresh = 0,
@@ -240,7 +247,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV49 = state
+env.StoneeAntHubV50 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -307,7 +314,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV49] hook gagal, LOG outgoing tidak tersedia.")
+		warn("[AntHubV50] hook gagal, LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -439,7 +446,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV49Gui"
+gui.Name = "StoneeAntHubV50Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -526,7 +533,7 @@ local function refreshHp()
 	end
 end
 
--- Panel hub v49: badan Obsidian (hitam pekat, sidebar status,
+-- Panel hub v50: badan Obsidian (hitam pekat, sidebar status,
 -- groupbox, checkbox) + atas Rayfield (title bar hitam, tombol
 -- ikon garis search/settings/minimise/close, tab pill berikon).
 -- Drag BENAR-BENAR bebas: tanpa clamp, panel boleh keluar layar.
@@ -953,7 +960,7 @@ local sidebarSettingsButton = sidebarRow("UI Settings", 94)
 -- headerCopyButton: tombol Copy Log di sidebar (handler di bawah)
 local headerCopyButton = sidebarRow("Copy Log", 124)
 
-local versionLabel = label(sidebar, "version: v49", UDim2.new(1, 0, 0, 16),
+local versionLabel = label(sidebar, "version: v50", UDim2.new(1, 0, 0, 16),
 	UDim2.new(0, 0, 1, -22), Enum.Font.Gotham, 11,
 	Color3.fromRGB(130, 130, 140), Enum.TextXAlignment.Center)
 -- Sembunyikan label versi kalau sidebar terlalu pendek (layar
@@ -1286,6 +1293,8 @@ local espHpButton = makeToggle(espGroup, "ESP", "EspHpButton",
 	"ESP HP", function() return state.EspHp end)
 local espHitboxButton = makeToggle(espGroup, "ESP", "EspHitboxButton",
 	"ESP Hitbox", function() return state.EspHitbox end)
+local espDungeonButton = makeToggle(espGroup, "ESP", "EspDungeonButton",
+	"ESP Dungeon", function() return state.EspDungeon end)
 
 -- Tab Movement
 local moveGroup = makeGroup(tabFrames.Movement, "Movement")
@@ -1441,6 +1450,7 @@ local function stopAllAction()
 	state.EspNpc = false
 	state.EspHp = false
 	state.EspHitbox = false
+	state.EspDungeon = false
 	state.Fly = false
 	state.FlyUp, state.FlyDown = false, false
 	state.FarmTargetName = nil
@@ -1499,6 +1509,7 @@ lockPillButton.MouseButton1Click:Connect(function()
 	paintLockPill()
 end)
 espHitboxButton.MouseButton1Click:Connect(function() toggle("EspHitbox", "ESP HITBOX") end)
+espDungeonButton.MouseButton1Click:Connect(function() toggle("EspDungeon", "ESP DUNGEON") end)
 
 speedMinus.MouseButton1Click:Connect(function()
 	state.SpeedValue = math.max(12, (state.SpeedValue or 28) - 4)
@@ -1621,7 +1632,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN49 + LOG ===")
+	add("=== Raise an Ant Colony SCAN50 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1640,6 +1651,21 @@ local function buildReport()
 	for _, line in ipairs(describeFolder("Food", 12)) do add(line) end
 	for _, line in ipairs(describeFolder("Foods", 12)) do add(line) end
 	for _, line in ipairs(describeFolder("Crumbs", 12)) do add(line) end
+	do
+		-- Semua ProximityPrompt (buat ESP Dungeon: pintu masuk
+		-- ruang bawah tanah dikenali dari teks prompt-nya)
+		add("-- ProximityPrompt di workspace --")
+		local shown = 0
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if obj:IsA("ProximityPrompt") and shown < 20 then
+				shown += 1
+				add(("  %s action=%q object=%q"):format(
+					obj:GetFullName(), obj.ActionText or "",
+					obj.ObjectText or ""))
+			end
+		end
+		if shown == 0 then add("  (tidak ada)") end
+	end
 	do
 		local units = workspace:FindFirstChild("Units")
 		if units then
@@ -1709,7 +1735,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN49 ===")
+	add("=== END SCAN50 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -2166,14 +2192,30 @@ local function refreshEsp()
 	end
 
 	if state.EspQueen then
+		-- Nama yang ditampilkan nama pemilik nest-nya (OwnerName
+		-- di Workspace.Nests, sama seperti label ESP Nest), bukan
+		-- username akunnya. Cocokkan lewat OwnerId = UserId.
+		local nestNameById = {}
+		local nests = workspace:FindFirstChild("Nests")
+		if nests then
+			for _, nest in ipairs(nests:GetChildren()) do
+				local ownerId = nest:GetAttribute("OwnerId")
+				local ownerName = nest:GetAttribute("OwnerName")
+				if ownerId ~= nil and type(ownerName) == "string"
+					and ownerName ~= "" then
+					nestNameById[ownerId] = ownerName
+				end
+			end
+		end
 		for _, other in ipairs(Players:GetPlayers()) do
 			if other ~= player and other.Character then
 				local hum = other.Character:FindFirstChildOfClass("Humanoid")
 				local species = other.Character:GetAttribute("Species") or "?"
 				local hp = hum and math.floor(hum.Health) or 0
 				local pos, rootPart = modelPosition(other.Character)
+				local displayName = nestNameById[other.UserId] or other.Name
 				want(other.Character, Color3.fromRGB(60, 140, 255),
-					("%s [%s] HP %d"):format(other.Name, tostring(species), hp),
+					("%s [%s] HP %d"):format(displayName, tostring(species), hp),
 					nil, true, pos, rootPart)
 			end
 		end
@@ -2217,6 +2259,59 @@ local function refreshEsp()
 				npcSpeciesName(threat.Model) .. " " .. threat.Name,
 				state.EspHitbox and typeof(hb) == "Vector3" and hb or nil,
 				false, threat.Position, threat.Root)
+		end
+	end
+
+	if state.EspDungeon then
+		-- Pintu masuk ruang bawah tanah (dungeon) dikenali dari
+		-- ProximityPrompt-nya: di foto prompt-nya berbunyi
+		-- "Masuk ke ruang bawah tanah" dengan ObjectText nama
+		-- species. Pindai seluruh workspace itu mahal, jadi
+		-- hasilnya di-cache 10 detik; labelnya label saja
+		-- tanpa Highlight, sama seperti ESP NPC.
+		if not state.DungeonEntrances
+			or os.clock() - (state.LastDungeonScan or 0) >= 10 then
+			state.LastDungeonScan = os.clock()
+			local found, seen = {}, {}
+			for _, obj in ipairs(workspace:GetDescendants()) do
+				if obj:IsA("ProximityPrompt") then
+					local action = string.lower(obj.ActionText or "")
+					local object = string.lower(obj.ObjectText or "")
+					local parent = obj.Parent
+					local parentName = parent
+						and string.lower(parent.Name) or ""
+					if string.find(action, "bawah tanah", 1, true)
+						or string.find(action, "dungeon", 1, true)
+						or string.find(action, "underground", 1, true)
+						or string.find(object, "dungeon", 1, true)
+						or string.find(parentName, "dungeon", 1, true)
+						or string.find(parentName, "underground", 1, true) then
+						-- Adornee label: part/model pemilik prompt
+						local adornee = parent
+						if adornee and adornee:IsA("Attachment") then
+							adornee = adornee.Parent
+						end
+						if adornee and not seen[adornee] then
+							seen[adornee] = true
+							local label = "Dungeon"
+							if obj.ObjectText and obj.ObjectText ~= "" then
+								label = "Dungeon: " .. obj.ObjectText
+							elseif obj.ActionText and obj.ActionText ~= "" then
+								label = "Dungeon: " .. obj.ActionText
+							end
+							table.insert(found,
+								{ Model = adornee, Label = label })
+						end
+					end
+				end
+			end
+			state.DungeonEntrances = found
+			addLog(("ESP DUNGEON: %d pintu masuk ketemu"):format(#found))
+		end
+		for _, entrance in ipairs(state.DungeonEntrances or {}) do
+			local pos, rootPart = modelPosition(entrance.Model)
+			want(entrance.Model, Color3.fromRGB(190, 120, 255),
+				entrance.Label, nil, false, pos, rootPart)
 		end
 	end
 
@@ -2640,7 +2735,7 @@ table.insert(state.Connections, RunService.Heartbeat:Connect(function()
 
 	updateStatusPill()
 
-	if state.EspQueen or state.EspNest or state.EspNpc or state.EspHitbox then
+	if state.EspQueen or state.EspNest or state.EspNpc or state.EspHitbox or state.EspDungeon then
 		refreshEsp()
 	elseif next(state.EspObjects) ~= nil then
 		for model in pairs(state.EspObjects) do
@@ -2694,4 +2789,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v49 siap.")
+addLog("Hub v50 siap.")
