@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v50 (keyless, UI Obsidian + atas Rayfield) by Stonee
+-- Raise an Ant Colony - Hub v51 (keyless, UI Obsidian + atas Rayfield) by Stonee
 -- Perbaikan v47: farm DNA berhenti terlalu jauh dari mob (queen
 -- ~10 stud dari pusat Cricket, gigitan tidak sampai). Penyebabnya
 -- jarak berhenti memakai mob.Radius (radius dodge = setengah
@@ -36,6 +36,15 @@
 -- dikenali dari ProximityPrompt "Masuk ke ruang bawah tanah"
 -- (pindai workspace di-cache 10 dtk, label saja tanpa
 -- Highlight). COPY log sekarang ikut mendaftar ProximityPrompt.
+-- Optimasi maksimal v51 (server penuh): Highlight dihapus dari
+-- semua ESP termasuk queen/nest, label NPC maks 25 dalam 200
+-- stud, refresh ESP 0,75 dtk, pindai dungeon di-cache 60 dtk,
+-- cache ancaman 0,2 dtk, daftar NPC workspace di-cache 2 dtk,
+-- HitboxSize di-cache per model, Trigger mencari target di
+-- scan ringan dulu, farm PivotTo seperlunya, blink Boss
+-- Godmode dibatasi 0,12 dtk, status pill menulis UI hanya saat
+-- berubah. ESP Nest melewati nest sendiri. Pill Show Stonee
+-- Hub diperkecil (104x26).
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -109,7 +118,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45", "StoneeAntHubV46", "StoneeAntHubV47", "StoneeAntHubV48", "StoneeAntHubV49", "StoneeAntHubV50" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45", "StoneeAntHubV46", "StoneeAntHubV47", "StoneeAntHubV48", "StoneeAntHubV49", "StoneeAntHubV50", "StoneeAntHubV51" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -202,7 +211,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV50] " .. text)
+	print("[AntHubV51] " .. text)
 end
 
 local state = {
@@ -247,7 +256,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV50 = state
+env.StoneeAntHubV51 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -314,7 +323,7 @@ if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
 	end)
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV50] hook gagal, LOG outgoing tidak tersedia.")
+		warn("[AntHubV51] hook gagal, LOG outgoing tidak tersedia.")
 	end
 end
 
@@ -446,7 +455,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV50Gui"
+gui.Name = "StoneeAntHubV51Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -533,7 +542,7 @@ local function refreshHp()
 	end
 end
 
--- Panel hub v50: badan Obsidian (hitam pekat, sidebar status,
+-- Panel hub v51: badan Obsidian (hitam pekat, sidebar status,
 -- groupbox, checkbox) + atas Rayfield (title bar hitam, tombol
 -- ikon garis search/settings/minimise/close, tab pill berikon).
 -- Drag BENAR-BENAR bebas: tanpa clamp, panel boleh keluar layar.
@@ -690,17 +699,17 @@ iconLine(closeButton, UDim2.new(0, 18, 0, 3),
 -- (pengganti tombol bulat ANT), bisa digeser bebas juga
 local showPill = Instance.new("TextButton")
 showPill.Name = "ShowStoneeHub"
-showPill.Size = UDim2.new(0, 154, 0, 36)
+showPill.Size = UDim2.new(0, 104, 0, 26)
 showPill.AnchorPoint = Vector2.new(0.5, 0)
 showPill.Position = UDim2.new(0.5, 0, 0, 10)
 showPill.BackgroundColor3 = OBSIDIAN
 showPill.TextColor3 = Color3.fromRGB(250, 248, 255)
 showPill.Font = Enum.Font.GothamBold
-showPill.TextSize = 13
+showPill.TextSize = 11
 showPill.Text = "Show Stonee Hub"
 showPill.Visible = false
 showPill.Parent = gui
-corner(showPill, 18)
+corner(showPill, 13)
 local showPillStroke = stroke(showPill, PURPLE, 1.5)
 -- Indikator terkunci: stroke pill jadi amber lebih tebal
 -- (teks pill tidak berubah)
@@ -960,7 +969,7 @@ local sidebarSettingsButton = sidebarRow("UI Settings", 94)
 -- headerCopyButton: tombol Copy Log di sidebar (handler di bawah)
 local headerCopyButton = sidebarRow("Copy Log", 124)
 
-local versionLabel = label(sidebar, "version: v50", UDim2.new(1, 0, 0, 16),
+local versionLabel = label(sidebar, "version: v51", UDim2.new(1, 0, 0, 16),
 	UDim2.new(0, 0, 1, -22), Enum.Font.Gotham, 11,
 	Color3.fromRGB(130, 130, 140), Enum.TextXAlignment.Center)
 -- Sembunyikan label versi kalau sidebar terlalu pendek (layar
@@ -1632,7 +1641,7 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN50 + LOG ===")
+	add("=== Raise an Ant Colony SCAN51 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
 	local _, humanoid = getQueen()
 	if humanoid then
@@ -1735,7 +1744,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN50 ===")
+	add("=== END SCAN51 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -1833,8 +1842,22 @@ local function isOwnUnit(obj)
 	return false
 end
 
-local function threatRadius(model, fallback)
+-- HitboxSize tidak berubah selama mob hidup: cache per model
+-- (weak key, false = tidak punya attribute).
+local hitboxCache = setmetatable({}, { __mode = "k" })
+local function hitboxSize(model)
+	if not model then return nil end
+	local cached = hitboxCache[model]
+	if cached ~= nil then
+		return cached or nil
+	end
 	local hitbox = model:GetAttribute("HitboxSize")
+	hitboxCache[model] = typeof(hitbox) == "Vector3" and hitbox or false
+	return hitboxCache[model] or nil
+end
+
+local function threatRadius(model, fallback)
+	local hitbox = hitboxSize(model)
 	if typeof(hitbox) == "Vector3" then
 		return math.max(fallback, math.max(hitbox.X, hitbox.Z) / 2 + 3)
 	end
@@ -1848,11 +1871,9 @@ end
 -- dari pusat mob (contoh Cricket: 6+4=10 stud) sehingga gigitan
 -- queen tidak sampai. Jarak serang harus dihitung dari tepi ini.
 local function hitboxHalf(model)
-	if model then
-		local hitbox = model:GetAttribute("HitboxSize")
-		if typeof(hitbox) == "Vector3" then
-			return math.max(hitbox.X, hitbox.Z) / 2
-		end
+	local hitbox = hitboxSize(model)
+	if hitbox then
+		return math.max(hitbox.X, hitbox.Z) / 2
 	end
 	return 2
 end
@@ -1860,16 +1881,17 @@ end
 -- Cache scan ancaman bersama: farm, ESP, Auto Bite/Attack, status
 -- pill, boss, dan trigger dulu masing-masing memindai ulang
 -- seluruh Units berkali-kali tiap detik. Sekarang satu scan
--- dipakai bersama selama 0,12 dtk; posisi tiap ancaman tetap
+-- dipakai bersama selama 0,2 dtk; posisi tiap ancaman tetap
 -- diperbarui dari Root-nya saat cache dipakai, jadi tidak basi.
 -- npcOnly=true melewati queen pemain lain dan seluruh pasukan
 -- koloni (bagian terberat saat server penuh) untuk fitur yang
 -- memang hanya peduli NPC.
 local threatCacheAt, threatCacheList, threatCacheNpcOnly = 0, nil, nil
+local workspaceNpcModels, workspaceNpcAt = nil, 0
 local function collectThreats(queenPos, npcOnly)
 	-- Cache full boleh melayani permintaan npcOnly (pemanggil
 	-- tetap memfilter NPC), tapi tidak sebaliknya.
-	if threatCacheList and os.clock() - threatCacheAt < 0.12
+	if threatCacheList and os.clock() - threatCacheAt < 0.2
 		and (npcOnly or threatCacheNpcOnly == false) then
 		for _, threat in ipairs(threatCacheList) do
 			if threat.Root and threat.Root.Parent then
@@ -1937,22 +1959,35 @@ local function collectThreats(queenPos, npcOnly)
 		end
 	end
 
-	-- Model ber-Humanoid lain di workspace (NPC / boss di luar Units)
-	for _, obj in ipairs(workspace:GetChildren()) do
-		if obj:IsA("Model") and obj ~= character
-			and not Players:GetPlayerFromCharacter(obj) then
-			if obj:FindFirstChildOfClass("Humanoid") and not isOwnUnit(obj) then
-				local pos, root = modelPosition(obj)
-				if pos then
-					table.insert(threats, {
-						Name = "NPC:" .. obj.Name,
-						Position = pos,
-						Root = root,
-						Model = obj,
-						Radius = threatRadius(obj, 4.5),
-						Target = tonumber(obj.Name) or obj,
-					})
-				end
+	-- Model ber-Humanoid lain di workspace (NPC / boss di luar
+	-- Units). Daftar modelnya di-cache 2 dtk: memeriksa semua
+	-- anak workspace + Humanoid tiap scan itu boros, posisinya
+	-- tetap dibaca segar dari Root tiap scan.
+	if not workspaceNpcModels
+		or os.clock() - workspaceNpcAt >= 2 then
+		workspaceNpcAt = os.clock()
+		workspaceNpcModels = {}
+		for _, obj in ipairs(workspace:GetChildren()) do
+			if obj:IsA("Model") and obj ~= character
+				and not Players:GetPlayerFromCharacter(obj)
+				and obj:FindFirstChildOfClass("Humanoid")
+				and not isOwnUnit(obj) then
+				table.insert(workspaceNpcModels, obj)
+			end
+		end
+	end
+	for _, obj in ipairs(workspaceNpcModels) do
+		if obj.Parent then
+			local pos, root = modelPosition(obj)
+			if pos then
+				table.insert(threats, {
+					Name = "NPC:" .. obj.Name,
+					Position = pos,
+					Root = root,
+					Model = obj,
+					Radius = threatRadius(obj, 4.5),
+					Target = tonumber(obj.Name) or obj,
+				})
 			end
 		end
 	end
@@ -1970,7 +2005,7 @@ end
 local function tryAutoBite()
 	if not networkerEvent then return end
 	if not biteReady() then return end
-	if os.clock() - state.LastAutoBiteScan < 0.15 then return end
+	if os.clock() - state.LastAutoBiteScan < 0.2 then return end
 	state.LastAutoBiteScan = os.clock()
 
 	local _, humanoid, root = getQueen()
@@ -2010,7 +2045,7 @@ local function tryAutoAttack()
 	if not biteReady() then return end
 	-- Dulu scan berjalan tiap Heartbeat selama gigitan siap tapi
 	-- belum ada mob dalam jangkauan.
-	if os.clock() - (state.LastAutoAttackScan or 0) < 0.15 then return end
+	if os.clock() - (state.LastAutoAttackScan or 0) < 0.2 then return end
 	state.LastAutoAttackScan = os.clock()
 	local _, humanoid, root = getQueen()
 	if not humanoid or not root or humanoid.Health <= 0 then return end
@@ -2052,7 +2087,24 @@ local function tryTriggerAttack()
 	local _, humanoid, root = getQueen()
 	if not humanoid or not root or humanoid.Health <= 0 then return end
 	local queenPos = root.Position
-	for _, threat in ipairs(collectThreats(queenPos)) do
+	-- Target biasanya NPC atau player: cari di scan ringan dulu,
+	-- scan penuh (termasuk pasukan koloni) hanya kalau tidak
+	-- ketemu dan maks 2x/dtk.
+	local candidates = collectThreats(queenPos, true)
+	if typeof(state.TriggerTarget) == "Instance"
+		and state.TriggerTarget:IsA("Player")
+		and state.TriggerTarget.Character then
+		local pos, targetRoot = modelPosition(state.TriggerTarget.Character)
+		if pos then
+			candidates = { {
+				Target = state.TriggerTarget, Position = pos,
+				Root = targetRoot, Model = state.TriggerTarget.Character,
+			} }
+		end
+	end
+	local searchedFull = false
+	for pass = 1, 2 do
+	for _, threat in ipairs(candidates) do
 		if threat.Target == state.TriggerTarget then
 			local delta = queenPos - threat.Position
 			local flatDist = Vector3.new(delta.X, 0, delta.Z).Magnitude
@@ -2067,8 +2119,19 @@ local function tryTriggerAttack()
 			return
 		end
 	end
+	if pass == 1
+		and os.clock() - (state.LastTriggerFullScan or 0) >= 0.5 then
+		state.LastTriggerFullScan = os.clock()
+		searchedFull = true
+		candidates = collectThreats(queenPos)
+	else
+		break
+	end
+	end
 	-- target sudah tidak ada (mati/hilang)
-	state.TriggerTarget, state.TriggerName = nil, nil
+	if searchedFull then
+		state.TriggerTarget, state.TriggerName = nil, nil
+	end
 end
 
 -- Tangkap gigitan manualmu lewat hook FireServer "Bite"
@@ -2099,10 +2162,9 @@ do
 end
 
 -- ESP ringan ala Infinity Yield: label BillboardGui saja untuk
--- NPC yang jumlahnya banyak. Highlight (fill tembus dinding
--- ke seluruh model) itu yang paling berat di GPU HP, jadi hanya
--- dipakai untuk queen pemain lain dan nest yang jumlahnya
--- sedikit (maks 5 queen + 6 nest di server penuh).
+-- semuanya, tanpa Highlight sama sekali. Highlight (fill
+-- tembus dinding ke seluruh model) itu yang paling berat di
+-- GPU HP, apalagi server penuh.
 local function clearEspFor(model)
 	local esp = state.EspObjects[model]
 	if esp then
@@ -2173,7 +2235,7 @@ local function npcSpeciesName(model)
 end
 
 local function refreshEsp()
-	if os.clock() - state.LastEspRefresh < 0.5 then return end
+	if os.clock() - state.LastEspRefresh < 0.75 then return end
 	state.LastEspRefresh = os.clock()
 
 	local _, _, root = getQueen()
@@ -2182,11 +2244,11 @@ local function refreshEsp()
 
 	-- pos dan rootPart dibawa dari scan supaya tidak dicari ulang
 	-- per model di loop pembuatan label di bawah.
-	local function want(model, color, label, hitbox, useHighlight, pos, rootPart)
+	local function want(model, color, label, hitbox, pos, rootPart)
 		if model and model.Parent then
 			desired[model] = {
 				Color = color, Label = label, Hitbox = hitbox,
-				Highlight = useHighlight, Pos = pos, RootPart = rootPart,
+				Pos = pos, RootPart = rootPart,
 			}
 		end
 	end
@@ -2216,7 +2278,7 @@ local function refreshEsp()
 				local displayName = nestNameById[other.UserId] or other.Name
 				want(other.Character, Color3.fromRGB(60, 140, 255),
 					("%s [%s] HP %d"):format(displayName, tostring(species), hp),
-					nil, true, pos, rootPart)
+					nil, pos, rootPart)
 			end
 		end
 	end
@@ -2227,10 +2289,12 @@ local function refreshEsp()
 			for _, nest in ipairs(nests:GetChildren()) do
 				local owner = nest:GetAttribute("OwnerName") or "?"
 				local mine = nest:GetAttribute("OwnerId") == player.UserId or owner == player.Name
-				local pos, rootPart = modelPosition(nest)
-				want(nest,
-					mine and Color3.fromRGB(80, 255, 120) or Color3.fromRGB(255, 190, 60),
-					"Nest: " .. tostring(owner), nil, true, pos, rootPart)
+				-- Nest sendiri tidak dikasih ESP
+				if not mine then
+					local pos, rootPart = modelPosition(nest)
+					want(nest, Color3.fromRGB(255, 190, 60),
+						"Nest: " .. tostring(owner), nil, pos, rootPart)
+				end
 			end
 		end
 	end
@@ -2238,27 +2302,27 @@ local function refreshEsp()
 	if state.EspNpc or state.EspHitbox then
 		-- Scan NPC saja: pasukan koloni pemain lain tidak ikut
 		-- diproses sama sekali. Label dibatasi 40 NPC terdekat
-		-- supaya BillboardGui tidak menumpuk tanpa batas.
+		-- supaya BillboardGui tidak menumpuk tanpa batas (maks 25).
 		local candidates = {}
 		for _, threat in ipairs(collectThreats(queenPos, true)) do
 			if threat.Model and string.sub(threat.Name, 1, 4) == "NPC:" then
 				local dist = (threat.Position - queenPos).Magnitude
-				if dist < 250 then
+				if dist < 200 then
 					table.insert(candidates, { Threat = threat, Dist = dist })
 				end
 			end
 		end
-		if #candidates > 40 then
+		if #candidates > 25 then
 			table.sort(candidates, function(a, b) return a.Dist < b.Dist end)
 		end
 		for i, cand in ipairs(candidates) do
-			if i > 40 then break end
+			if i > 25 then break end
 			local threat = cand.Threat
-			local hb = threat.Model:GetAttribute("HitboxSize")
+			local hb = hitboxSize(threat.Model)
 			want(threat.Model, Color3.fromRGB(255, 140, 40),
 				npcSpeciesName(threat.Model) .. " " .. threat.Name,
-				state.EspHitbox and typeof(hb) == "Vector3" and hb or nil,
-				false, threat.Position, threat.Root)
+				state.EspHitbox and hb or nil,
+				threat.Position, threat.Root)
 		end
 	end
 
@@ -2267,10 +2331,10 @@ local function refreshEsp()
 		-- ProximityPrompt-nya: di foto prompt-nya berbunyi
 		-- "Masuk ke ruang bawah tanah" dengan ObjectText nama
 		-- species. Pindai seluruh workspace itu mahal, jadi
-		-- hasilnya di-cache 10 detik; labelnya label saja
+		-- hasilnya di-cache 60 detik (pintunya statis); label saja
 		-- tanpa Highlight, sama seperti ESP NPC.
 		if not state.DungeonEntrances
-			or os.clock() - (state.LastDungeonScan or 0) >= 10 then
+			or os.clock() - (state.LastDungeonScan or 0) >= 60 then
 			state.LastDungeonScan = os.clock()
 			local found, seen = {}, {}
 			for _, obj in ipairs(workspace:GetDescendants()) do
@@ -2311,7 +2375,7 @@ local function refreshEsp()
 		for _, entrance in ipairs(state.DungeonEntrances or {}) do
 			local pos, rootPart = modelPosition(entrance.Model)
 			want(entrance.Model, Color3.fromRGB(190, 120, 255),
-				entrance.Label, nil, false, pos, rootPart)
+				entrance.Label, nil, pos, rootPart)
 		end
 	end
 
@@ -2331,22 +2395,9 @@ local function refreshEsp()
 
 		local esp = state.EspObjects[model]
 		if not esp then
-			local highlight = nil
-			if info.Highlight then
-				highlight = Instance.new("Highlight")
-				highlight.Name = "StoneeEsp"
-				highlight.FillColor = info.Color
-				highlight.OutlineColor = info.Color
-				highlight.FillTransparency = 0.65
-				highlight.OutlineTransparency = 0
-				highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-				highlight.Adornee = model
-				highlight.Parent = gui
-			end
-
 			local billboard = Instance.new("BillboardGui")
 			billboard.Name = "StoneeEspLabel"
-			billboard.Size = UDim2.new(0, 160, 0, 30)
+			billboard.Size = UDim2.new(0, 140, 0, 24)
 			billboard.StudsOffset = Vector3.new(0, 3.5, 0)
 			billboard.AlwaysOnTop = true
 			billboard.Adornee = model
@@ -2358,14 +2409,14 @@ local function refreshEsp()
 			label.BackgroundTransparency = 1
 			label.TextColor3 = info.Color
 			label.Font = Enum.Font.GothamBold
-			label.TextSize = 13
+			label.TextSize = 12
 			label.TextStrokeTransparency = 0.3
 			label.Text = text
 			label.Parent = billboard
 
 			-- esp[4] = teks terakhir, esp[5] = status warna kotak,
 			-- esp[6] = label (supaya tidak FindFirstChild berulang)
-			local objects = { highlight, billboard, nil, text, nil, label }
+			local objects = { nil, billboard, nil, text, nil, label }
 			if info.Hitbox and info.RootPart then
 				local box = Instance.new("BoxHandleAdornment")
 				box.Name = "StoneeHitbox"
@@ -2441,9 +2492,8 @@ end
 
 -- DNA AUTO-FARM + status pill
 local function isBossThreat(threat)
-	if not threat.Model then return false end
-	local hitbox = threat.Model:GetAttribute("HitboxSize")
-	if typeof(hitbox) == "Vector3" then
+	local hitbox = hitboxSize(threat.Model)
+	if hitbox then
 		return math.max(hitbox.X, hitbox.Z) > 7
 	end
 	return false
@@ -2530,6 +2580,8 @@ local function tryBossMode()
 		end
 	end
 	if not boss then return end
+	if os.clock() - (state.LastBossFlip or 0) < 0.12 then return end
+	state.LastBossFlip = os.clock()
 	-- Anti-damage: queen blink bergantian antara belakang-atas dan
 	-- bawah tanah di bawah boss tiap 0,12 dtk, lebih cepat dari tick
 	-- simulasi server (~11x/dtk), jadi gigitan boss sulit mengunci
@@ -2552,7 +2604,7 @@ end
 
 local function tryAutoFarm()
 	if not networkerEvent then return end
-	if os.clock() - state.LastFarmTick < 0.05 then return end
+	if os.clock() - state.LastFarmTick < 0.08 then return end
 	state.LastFarmTick = os.clock()
 	local character, humanoid, root = getQueen()
 	if not humanoid or not root or humanoid.Health <= 0 then return end
@@ -2648,8 +2700,13 @@ local function tryAutoFarm()
 
 	-- Sudah dekat: tahan posisi di belakang mob dan laporkan
 	-- "Here" berkala supaya server mengunci posisi baru ini
-	-- (settle seperti di teleportTo).
-	placeQueen(spot)
+	-- (settle seperti di teleportTo). PivotTo hanya kalau spot
+	-- bergeser cukup jauh atau sudah 0,15 dtk, bukan tiap tick.
+	if (spot - root.Position).Magnitude > 0.4
+		or os.clock() - (state.LastFarmPlace or 0) >= 0.15 then
+		state.LastFarmPlace = os.clock()
+		placeQueen(spot)
+	end
 	reportHere(false)
 	if not state.FarmArrivedAt then
 		state.FarmArrivedAt = os.clock()
@@ -2668,6 +2725,7 @@ local function tryAutoFarm()
 end
 
 local lastStatusUpdate, lastMobCheck, lastMobCount = 0, 0, 0
+local lastStatusText, lastStatusFarm = nil, nil
 local function updateStatusPill()
 	if os.clock() - lastStatusUpdate < 0.25 then return end
 	lastStatusUpdate = os.clock()
@@ -2677,19 +2735,24 @@ local function updateStatusPill()
 	local maxHp = humanoid and math.floor(humanoid.MaxHealth) or 0
 	local speed = state.SpeedValue or 28
 
+	local text
 	if state.AutoFarm then
-		statusDot.BackgroundColor3 = Color3.fromRGB(60, 230, 110)
-		statusText.Text = ("HP %d/%d"):format(hp, maxHp)
+		text = ("HP %d/%d"):format(hp, maxHp)
 	else
-		statusDot.BackgroundColor3 = Color3.fromRGB(220, 60, 60)
 		-- Cek mob untuk pill cukup 1x/dtk, dulu scan penuh 4x/dtk
 		-- walau tidak ada fitur farm yang menyala.
 		if root and os.clock() - lastMobCheck >= 1 then
 			lastMobCheck = os.clock()
 			lastMobCount = nearestNpcMob(root.Position) and 1 or 0
 		end
-		statusText.Text = ("SPEED: %d | MOBS: %d")
-			:format(speed, lastMobCount)
+		text = ("SPEED: %d | MOBS: %d"):format(speed, lastMobCount)
+	end
+	if text ~= lastStatusText or state.AutoFarm ~= lastStatusFarm then
+		lastStatusText, lastStatusFarm = text, state.AutoFarm
+		statusDot.BackgroundColor3 = state.AutoFarm
+			and Color3.fromRGB(60, 230, 110)
+			or Color3.fromRGB(220, 60, 60)
+		statusText.Text = text
 	end
 end
 
@@ -2789,4 +2852,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v50 siap.")
+addLog("Hub v51 siap.")
