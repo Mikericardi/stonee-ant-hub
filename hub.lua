@@ -1,4 +1,4 @@
--- Raise an Ant Colony - Hub v51 (keyless, UI Obsidian + atas Rayfield) by Stonee
+-- Raise an Ant Colony - Hub v53 (keyless, UI Obsidian + atas Rayfield) by Stonee
 -- Perbaikan v47: farm DNA berhenti terlalu jauh dari mob (queen
 -- ~10 stud dari pusat Cricket, gigitan tidak sampai). Penyebabnya
 -- jarak berhenti memakai mob.Radius (radius dodge = setengah
@@ -45,6 +45,25 @@
 -- Godmode dibatasi 0,12 dtk, status pill menulis UI hanya saat
 -- berubah. ESP Nest melewati nest sendiri. Pill Show Stonee
 -- Hub diperkecil (104x26).
+-- v52 (kandidat, belum dites): FPS tampil di status pill dan
+-- ikut di header COPY log bareng jumlah player + status ESP,
+-- supaya rasa berat di server penuh bisa diukur angkanya
+-- (ESP nyala vs mati di server yang sama), bukan cuma perasaan.
+-- FPS dihitung dari dt Heartbeat yang sudah jalan, dirata-rata
+-- halus; tidak ada loop/koneksi baru.
+-- v53 (kandidat, belum dites): observasi gopal 27 Des, beda
+-- berat terasa saat script mati, bukan cuma ESP mati. Jadi
+-- beban idle dipangkas: dua hook __namecall (log + tangkap
+-- gigitan manual Trigger) digabung jadi satu hook bersama
+-- yang tidak menumpuk tiap execute ulang dan langsung lewat
+-- untuk panggilan selain FireServer/InvokeServer tanpa
+-- membuat tabel args; logger incoming hanya terhubung saat
+-- LOG ON; status pill tidak scan mob saat panel diminimize
+-- dan cek mobnya 3 dtk sekali; refreshHp di Heartbeat
+-- dibatasi 0,25 dtk (HealthChanged tetap langsung).
+-- Catatan: hook lama yang sudah terpasang di sesi berjalan
+-- tidak bisa dicabut script, jadi tes bersihnya di server
+-- baru/rejoin.
 -- Dibuat dari log v2. Kesimpulan dari log:
 --   * Health queen dipegang server. HEAL v2 hanya mengisi health
 --     di layar kamu (makanya health terlihat penuh / tidak terlihat
@@ -118,7 +137,7 @@ local player = Players.LocalPlayer
 local env = (getgenv and getgenv()) or _G
 
 -- Bersihkan v1/v2/v3 sebelumnya, termasuk memulihkan efeknya
-for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45", "StoneeAntHubV46", "StoneeAntHubV47", "StoneeAntHubV48", "StoneeAntHubV49", "StoneeAntHubV50", "StoneeAntHubV51" }) do
+for _, key in ipairs({ "StoneeAntGod", "StoneeAntGodV2", "StoneeAntGodV3", "StoneeAntGodV4", "StoneeAntHubV5", "StoneeAntHubV6", "StoneeAntHubV7", "StoneeAntHubV8", "StoneeAntHubV9", "StoneeAntHubV10", "StoneeAntHubV11", "StoneeAntHubV12", "StoneeAntHubV13", "StoneeAntHubV14", "StoneeAntHubV15", "StoneeAntHubV16", "StoneeAntHubV17", "StoneeAntHubV18", "StoneeAntHubV19", "StoneeAntHubV20", "StoneeAntHubV21", "StoneeAntHubV22", "StoneeAntHubV23", "StoneeAntHubV24", "StoneeAntHubV25", "StoneeAntHubV26", "StoneeAntHubV27", "StoneeAntHubV43", "StoneeAntHubV44", "StoneeAntHubV45", "StoneeAntHubV46", "StoneeAntHubV47", "StoneeAntHubV48", "StoneeAntHubV49", "StoneeAntHubV50", "StoneeAntHubV51", "StoneeAntHubV52", "StoneeAntHubV53" }) do
 	local old = env[key]
 	if old then
 		old.Destroyed = true
@@ -211,7 +230,7 @@ local function addLog(text)
 	if #shared.Lines > 500 then
 		table.remove(shared.Lines, 1)
 	end
-	print("[AntHubV51] " .. text)
+	print("[AntHubV53] " .. text)
 end
 
 local state = {
@@ -246,6 +265,7 @@ local state = {
 	LockPill = false, -- kunci posisi pill Show Stonee Hub
 	EspObjects = {},
 	LastEspRefresh = 0,
+	FpsSmooth = nil, -- rata-rata FPS dari dt Heartbeat
 	Fly = false,
 	FlyUp = false,
 	FlyDown = false,
@@ -256,7 +276,7 @@ local state = {
 	Connections = {},
 	Gui = nil,
 }
-env.StoneeAntHubV51 = state
+env.StoneeAntHubV53 = state
 
 local function findRemote(pathParts)
 	local node = ReplicatedStorage
@@ -294,51 +314,105 @@ local function fireBite(target, position)
 	return true
 end
 
--- Hook outgoing: log terfilter (fitur NOHERE yang tidak ada
--- di UI sudah dihapus; laporan "Here" tidak pernah ditahan)
-if not shared.HookV3Installed and hookmetamethod and getnamecallmethod then
+-- Hook __namecall TUNGGAL bersama (log outgoing + tangkap
+-- gigitan manual untuk Trigger Attack). Dulu ada dua hook
+-- bertumpuk, dan hook Trigger membuat tabel args={...} untuk
+-- SETIAP panggilan method di game, bukan cuma FireServer.
+-- Di server penuh panggilan method game sangat banyak, jadi
+-- itu beban idle terbesar walau semua ESP/fitur mati. Hook
+-- Trigger juga terpasang ulang tiap execute tanpa penjaga,
+-- jadi lapisannya menumpuk selama sesi yang sama.
+-- Sekarang: satu hook di shared (execute ulang hanya
+-- memperbarui state aktif), panggilan selain
+-- FireServer/InvokeServer langsung lewat tanpa alokasi.
+-- Hook lama yang sudah terpasang di sesi berjalan tidak
+-- bisa dicabut dari script; tes bersih perlu rejoin.
+shared.StoneeState = state
+shared.StoneeAddLog = addLog
+if not shared.StoneeHookInstalled and getnamecallmethod
+	and (hookmetamethod or getrawmetatable) then
 	local ok = pcall(function()
 		local oldNamecall
-		oldNamecall = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+		local function handler(self, ...)
 			local method = getnamecallmethod()
-			local fromGame = true
-			if checkcaller then
-				fromGame = not checkcaller()
+			if method ~= "FireServer" and method ~= "InvokeServer" then
+				return oldNamecall(self, ...)
 			end
-			local firstArg = (...)
-
-			if shared.LogV3 and fromGame and shared.RemotesV3[self]
-				and (method == "FireServer" or method == "InvokeServer")
-				and firstArg ~= "Here" and firstArg ~= "Units" then
-				local rendered = {}
-				for i, arg in ipairs({ ... }) do
-					rendered[i] = serialize(arg)
+			local active = shared.StoneeState
+			local firstArg, _, thirdArg = ...
+			-- Tangkap gigitan manual untuk Trigger Attack
+			if method == "FireServer" and self == networkerEvent
+				and firstArg == "Bite" and thirdArg ~= nil
+				and active and not active.ScriptBiting
+				and active.TriggerAttack
+				and not active.Ended and not active.Destroyed then
+				active.LastBite = os.clock()
+				active.TriggerTarget = thirdArg
+				active.TriggerName = tostring(thirdArg)
+				if shared.StoneeAddLog then
+					shared.StoneeAddLog(
+						"TRIGGER terkunci ke " .. active.TriggerName)
 				end
-				addLog(("OUT %s:%s(%s)"):format(
-					self.Name, method, table.concat(rendered, ", ")))
 			end
-
+			if shared.LogV3 and shared.RemotesV3[self]
+				and firstArg ~= "Here" and firstArg ~= "Units" then
+				local fromGame = true
+				if checkcaller then
+					fromGame = not checkcaller()
+				end
+				if fromGame then
+					local rendered = {}
+					for i, arg in ipairs({ ... }) do
+						rendered[i] = serialize(arg)
+					end
+					local logFn = shared.StoneeAddLog or addLog
+					logFn(("OUT %s:%s(%s)"):format(
+						self.Name, method, table.concat(rendered, ", ")))
+				end
+			end
 			return oldNamecall(self, ...)
-		end))
+		end
+		if hookmetamethod then
+			oldNamecall = hookmetamethod(game, "__namecall",
+				newcclosure(handler))
+		else
+			local mt = getrawmetatable(game)
+			oldNamecall = mt.__namecall
+			pcall(setreadonly, mt, false)
+			mt.__namecall = newcclosure(handler)
+			pcall(setreadonly, mt, true)
+		end
 	end)
+	shared.StoneeHookInstalled = ok
+	-- Penjaga lama tetap diisi supaya versi lama yang
+	-- diexecute sesudah ini tidak menambah hook log lagi.
 	shared.HookV3Installed = ok
 	if not ok then
-		warn("[AntHubV51] hook gagal, LOG outgoing tidak tersedia.")
+		warn("[AntHubV53] hook gagal, LOG outgoing & Trigger tidak tersedia.")
 	end
 end
 
-if networkerEvent then
-	table.insert(state.Connections, networkerEvent.OnClientEvent:Connect(function(...)
-		if not shared.LogV3 then return end
-		local firstArg = (...)
-		if firstArg == "Units" or firstArg == "Here" then return end
-		local rendered = {}
-		for i, arg in ipairs({ ... }) do
-			rendered[i] = serialize(arg)
-		end
-		addLog("IN Event (" .. table.concat(rendered, ", ") .. ")")
-	end))
+-- Logger incoming hanya terhubung saat LOG ON. Dulu koneksi
+-- OnClientEvent selalu aktif dan dipanggil untuk setiap
+-- paket Units/Here dari server walau LOG mati.
+local incomingLogConn = nil
+local function setIncomingLog(enabled)
+	if enabled and not incomingLogConn and networkerEvent then
+		incomingLogConn = networkerEvent.OnClientEvent:Connect(function(...)
+			local firstArg = (...)
+			if firstArg == "Units" or firstArg == "Here" then return end
+			local rendered = {}
+			for i, arg in ipairs({ ... }) do
+				rendered[i] = serialize(arg)
+			end
+			addLog("IN Event (" .. table.concat(rendered, ", ") .. ")")
+		end)
+	elseif not enabled and incomingLogConn then
+		pcall(function() incomingLogConn:Disconnect() end)
+		incomingLogConn = nil
+	end
 end
+state.SetIncomingLog = setIncomingLog
 
 -- Cache queen: getQueen dipanggil dari banyak fitur tiap
 -- Heartbeat, FindFirstChild berulang itu boros di HP.
@@ -455,7 +529,7 @@ end
 
 -- GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "StoneeAntHubV51Gui"
+gui.Name = "StoneeAntHubV53Gui"
 gui.ResetOnSpawn = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
@@ -542,7 +616,7 @@ local function refreshHp()
 	end
 end
 
--- Panel hub v51: badan Obsidian (hitam pekat, sidebar status,
+-- Panel hub v53: badan Obsidian (hitam pekat, sidebar status,
 -- groupbox, checkbox) + atas Rayfield (title bar hitam, tombol
 -- ikon garis search/settings/minimise/close, tab pill berikon).
 -- Drag BENAR-BENAR bebas: tanpa clamp, panel boleh keluar layar.
@@ -735,6 +809,7 @@ closeButton.MouseButton1Click:Connect(function()
 	state.Destroyed = true
 	state.TriggerTarget, state.TriggerName = nil, nil
 	shared.LogV3 = false
+	if state.SetIncomingLog then state.SetIncomingLog(false) end
 	local _, humanoid, root = getQueen()
 	if humanoid then
 		humanoid.AutoRotate = true
@@ -969,7 +1044,7 @@ local sidebarSettingsButton = sidebarRow("UI Settings", 94)
 -- headerCopyButton: tombol Copy Log di sidebar (handler di bawah)
 local headerCopyButton = sidebarRow("Copy Log", 124)
 
-local versionLabel = label(sidebar, "version: v51", UDim2.new(1, 0, 0, 16),
+local versionLabel = label(sidebar, "version: v53", UDim2.new(1, 0, 0, 16),
 	UDim2.new(0, 0, 1, -22), Enum.Font.Gotham, 11,
 	Color3.fromRGB(130, 130, 140), Enum.TextXAlignment.Center)
 -- Sembunyikan label versi kalau sidebar terlalu pendek (layar
@@ -1465,6 +1540,7 @@ local function stopAllAction()
 	state.FarmTargetName = nil
 	state.FarmArrivedAt = nil
 	shared.LogV3 = false
+	if state.SetIncomingLog then state.SetIncomingLog(false) end
 	local _, stopHumanoid, stopRoot = getQueen()
 	if stopHumanoid then stopHumanoid.AutoRotate = true end
 	if stopRoot then
@@ -1537,6 +1613,7 @@ end)
 
 logButton.MouseButton1Click:Connect(function()
 	shared.LogV3 = not shared.LogV3
+	setIncomingLog(shared.LogV3)
 	addLog("LOG " .. (shared.LogV3 and "ON" or "OFF"))
 	refreshButtons()
 end)
@@ -1641,8 +1718,13 @@ local function buildReport()
 		end
 	end
 
-	add("=== Raise an Ant Colony SCAN51 + LOG ===")
+	add("=== Raise an Ant Colony SCAN53 + LOG ===")
 	add("PlaceId: " .. tostring(game.PlaceId))
+	add(("Perf: FPS=%s Players=%d EspQueen=%s EspNest=%s EspNpc=%s EspHitbox=%s EspDungeon=%s"):format(
+		state.FpsSmooth and tostring(math.floor(state.FpsSmooth + 0.5)) or "?",
+		#Players:GetPlayers(), tostring(state.EspQueen),
+		tostring(state.EspNest), tostring(state.EspNpc),
+		tostring(state.EspHitbox), tostring(state.EspDungeon)))
 	local _, humanoid = getQueen()
 	if humanoid then
 		add(("Queen HP %s/%s AutoBite=%s EspQ=%s EspNest=%s EspNpc=%s Fly=%s Speed=%s SafePoint=%s"):format(
@@ -1744,7 +1826,7 @@ local function buildReport()
 	for _, line in ipairs(shared.Lines) do
 		add(line)
 	end
-	add("=== END SCAN51 ===")
+	add("=== END SCAN53 ===")
 	return table.concat(lines, "\n")
 end
 
@@ -2134,32 +2216,9 @@ local function tryTriggerAttack()
 	end
 end
 
--- Tangkap gigitan manualmu lewat hook FireServer "Bite"
-do
-	pcall(function()
-	local ok, mt = pcall(getrawmetatable, game)
-	if ok and mt and mt.__namecall and newcclosure and setreadonly then
-		local oldNamecall = mt.__namecall
-		pcall(setreadonly, mt, false)
-		mt.__namecall = newcclosure(function(self, ...)
-			local args = { ... }
-			if getnamecallmethod() == "FireServer"
-				and self == networkerEvent
-				and args[1] == "Bite" and args[3] ~= nil
-				and not state.ScriptBiting and state.TriggerAttack
-				and not state.Ended and not state.Destroyed then
-				-- Gigitan manual juga memakai cooldown queen yang sama
-				state.LastBite = os.clock()
-				state.TriggerTarget = args[3]
-				state.TriggerName = tostring(args[3])
-				addLog("TRIGGER terkunci ke " .. state.TriggerName)
-			end
-			return oldNamecall(self, ...)
-		end)
-		pcall(setreadonly, mt, true)
-	end
-	end)
-end
+-- Tangkap gigitan manual untuk Trigger Attack sekarang
+-- ditangani hook __namecall tunggal di atas (shared), bukan
+-- hook kedua yang menumpuk tiap execute.
 
 -- ESP ringan ala Infinity Yield: label BillboardGui saja untuk
 -- semuanya, tanpa Highlight sama sekali. Highlight (fill
@@ -2725,8 +2784,12 @@ local function tryAutoFarm()
 end
 
 local lastStatusUpdate, lastMobCheck, lastMobCount = 0, 0, 0
+local fpsDisplay, lastFpsDisplayAt = 0, 0
 local lastStatusText, lastStatusFarm = nil, nil
 local function updateStatusPill()
+	-- Status ada di sidebar panel: panel diminimize = tidak
+	-- terlihat, jadi tidak usah update/scan apa pun.
+	if not panel.Visible then return end
 	if os.clock() - lastStatusUpdate < 0.25 then return end
 	lastStatusUpdate = os.clock()
 
@@ -2735,17 +2798,23 @@ local function updateStatusPill()
 	local maxHp = humanoid and math.floor(humanoid.MaxHealth) or 0
 	local speed = state.SpeedValue or 28
 
+	if os.clock() - lastFpsDisplayAt >= 1 then
+		lastFpsDisplayAt = os.clock()
+		fpsDisplay = state.FpsSmooth
+			and math.floor(state.FpsSmooth + 0.5) or 0
+	end
 	local text
 	if state.AutoFarm then
-		text = ("HP %d/%d"):format(hp, maxHp)
+		text = ("FPS %d | HP %d/%d"):format(fpsDisplay, hp, maxHp)
 	else
-		-- Cek mob untuk pill cukup 1x/dtk, dulu scan penuh 4x/dtk
-		-- walau tidak ada fitur farm yang menyala.
-		if root and os.clock() - lastMobCheck >= 1 then
+		-- Cek mob untuk pill cukup 3 dtk sekali; scan ini
+		-- memproses daftar NPC walau farm mati, jadi jangan
+		-- sampai jadi hitch berkala di server penuh.
+		if root and os.clock() - lastMobCheck >= 3 then
 			lastMobCheck = os.clock()
 			lastMobCount = nearestNpcMob(root.Position) and 1 or 0
 		end
-		text = ("SPEED: %d | MOBS: %d"):format(speed, lastMobCount)
+		text = ("FPS %d | SPD %d | MOB %d"):format(fpsDisplay, speed, lastMobCount)
 	end
 	if text ~= lastStatusText or state.AutoFarm ~= lastStatusFarm then
 		lastStatusText, lastStatusFarm = text, state.AutoFarm
@@ -2778,9 +2847,21 @@ local function bindHealth()
 	end))
 end
 
-table.insert(state.Connections, RunService.Heartbeat:Connect(function()
+local lastHpHeartbeat = 0
+table.insert(state.Connections, RunService.Heartbeat:Connect(function(dt)
 	if state.Destroyed then return end
-	refreshHp()
+	if dt and dt > 0 and dt < 1 then
+		local instant = 1 / dt
+		state.FpsSmooth = state.FpsSmooth
+			and (state.FpsSmooth * 0.95 + instant * 0.05)
+			or instant
+	end
+	-- HP bar sudah diperbarui HealthChanged saat berubah;
+	-- di Heartbeat cukup cek cadangan 0,25 dtk sekali.
+	if os.clock() - lastHpHeartbeat >= 0.25 then
+		lastHpHeartbeat = os.clock()
+		refreshHp()
+	end
 
 	if state.Ended then return end
 	tryTriggerAttack()
@@ -2852,4 +2933,4 @@ do
 end
 refreshHp()
 refreshButtons()
-addLog("Hub v51 siap.")
+addLog("Hub v53 siap.")
